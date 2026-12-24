@@ -11,6 +11,7 @@
     editingParticipantId: null,
     adminUsers: [],
     editingUsername: null,
+    messages: [],
     loginQrScanner: null,
     loginQrRunning: false,
     // grades[subject][participantId] = { scores: {}, total: 8.5, status: 'FREE', updatedAt: '...' }
@@ -127,6 +128,7 @@
   function showView(viewName, fromHistory) {
     if (state.currentView === 'scan' && viewName !== 'scan') {
       stopQrScanner();
+    if (typeof stopMessagePolling === 'function') stopMessagePolling();
     }
     state.currentView = viewName;
     if (!fromHistory && window.history && window.history.pushState) {
@@ -136,7 +138,7 @@
       }
     }
 
-    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan'].forEach(v => {
+    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
       $('view-' + v).classList.toggle('hidden', v !== viewName);
     });
     if ((viewName === 'rekap' || viewName.startsWith('admin-')) && state.session && state.session.level !== 'ADMIN') {
@@ -167,7 +169,8 @@
       'admin-lembaga': 'Data Lembaga',
       'admin-peserta': 'Data Peserta',
       'admin-akun': 'Akun & QR Login',
-      'admin-pengaturan': 'Pengaturan Admin'
+      'admin-pengaturan': 'Pengaturan Admin',
+      pesan: 'Pesan Internal'
     };
     $('topbar-title').textContent = titleMap[viewName] || 'EBTAQ';
 
@@ -183,6 +186,7 @@
     if (viewName === 'admin-peserta') renderAdminPeserta();
     if (viewName === 'admin-akun') renderAdminAkun();
     if (viewName === 'admin-pengaturan') renderAdminPengaturan();
+    if (viewName === 'pesan') renderPesanView();
   }
 
   function openDrawer() {
@@ -224,6 +228,7 @@
     if (window.history && window.history.replaceState) {
       window.history.replaceState({ view: 'home' }, '', '#home');
     }
+    if (typeof startMessagePolling === 'function') startMessagePolling();
   }
 
   async function performServerLogin(payload) {

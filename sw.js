@@ -1,5 +1,5 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v6';
+const CACHE_NAME = 'eebtaq-penguji-v7';
 const STATIC_ASSETS = [
   './',
   './index.html',
@@ -9,6 +9,7 @@ const STATIC_ASSETS = [
   './js/config.js',
   './js/scanner.js',
   './js/admin.js',
+  './js/pesan.js',
   './js/app.js'
 ];
 
