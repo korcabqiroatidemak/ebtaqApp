@@ -356,6 +356,8 @@
         + `Keamanan Login: <b>Verifikasi Server + QR Token</b><br>Peserta: <b>${state.participants.length}</b> • Lembaga: <b>${(state.lembagaList || []).length}</b><br>`
         + `Antrean sinkronisasi tertunda: <b>${state.pendingQueue.length}</b>`;
     }
+    const themeSel = $('admin-theme-select');
+    if (themeSel && typeof getCurrentTheme === 'function') themeSel.value = getCurrentTheme();
     const waveSel = $('admin-wave-select');
     if (waveSel) {
       const waves = new Set(['Gelombang 1', 'Gelombang 2', 'Gelombang 3']);

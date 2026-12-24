@@ -1313,3 +1313,122 @@
         display: none;
       }
     }
+
+    /* ===================== TEMA TERANG (LIGHT MODE) ===================== */
+    :root[data-theme="light"] {
+      --bg: #f4f4f6;
+      --surface: #ffffff;
+      --surface-2: #ececf1;
+      --border: #d4d4dc;
+      --gold: #b45309;
+      --gold-dark: #92400e;
+      --gold-soft: rgba(217, 119, 6, 0.14);
+      --text: #18181b;
+      --muted: #52525b;
+      --success: #15803d;
+      --success-soft: rgba(22, 163, 74, 0.14);
+      --danger: #dc2626;
+      --danger-soft: rgba(220, 38, 38, 0.12);
+      --info: #0284c7;
+    }
+    :root[data-theme="light"] .topbar {
+      background: #facc15;
+      color: #18181b;
+    }
+    :root[data-theme="light"] .btn-gold {
+      background: #facc15;
+      color: #18181b;
+    }
+    :root[data-theme="light"] .dm-shell {
+      background: #f8fafc;
+    }
+    :root[data-theme="light"] .dm-sidebar,
+    :root[data-theme="light"] .dm-sidebar-head,
+    :root[data-theme="light"] .dm-chat-head,
+    :root[data-theme="light"] .dm-composer {
+      background: #ffffff;
+    }
+    :root[data-theme="light"] .dm-chat-panel {
+      background: #f4f4f6;
+    }
+    :root[data-theme="light"] .dm-chat-title,
+    :root[data-theme="light"] .dm-contact.has-unread .dm-contact-name {
+      color: #18181b;
+    }
+    :root[data-theme="light"] .dm-bubble.theirs {
+      background: #e4e4e7;
+      color: #18181b;
+    }
+    :root[data-theme="light"] .dm-input {
+      background: #f4f4f6;
+      color: #18181b;
+      border-color: #d4d4dc;
+    }
+    :root[data-theme="light"] .dm-icon-btn {
+      background: #f4f4f6;
+      color: #18181b;
+    }
+    :root[data-theme="light"] .dm-avatar {
+      background: #e4e4e7;
+      color: #18181b;
+      border-color: #d4d4dc;
+    }
+    :root[data-theme="light"] .msg-popup {
+      background: #ffffff;
+    }
+
+    /* ===================== HASIL PENCARIAN SCAN QR ===================== */
+    .scan-search-results {
+      margin-top: 10px;
+      display: flex;
+      flex-direction: column;
+      gap: 6px;
+      max-height: 260px;
+      overflow-y: auto;
+    }
+    .scan-result-item {
+      width: 100%;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      padding: 10px 12px;
+      background: var(--surface-2);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      color: var(--text);
+      text-align: left;
+      cursor: pointer;
+    }
+    .scan-result-item:hover {
+      border-color: var(--gold);
+    }
+    .scan-result-no {
+      min-width: 34px;
+      height: 34px;
+      border-radius: 9px;
+      background: var(--gold-soft);
+      color: var(--gold);
+      font-size: 13px;
+      font-weight: 800;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+    .scan-result-main {
+      flex: 1;
+      min-width: 0;
+    }
+    .scan-result-name {
+      font-size: 13.5px;
+      font-weight: 700;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+    .scan-result-meta {
+      font-size: 11px;
+      color: var(--muted);
+      margin-top: 2px;
+    }

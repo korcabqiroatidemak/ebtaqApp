@@ -720,6 +720,159 @@
     });
   }
 
+
+  // ==================== TEMA GELAP / TERANG ====================
+  const THEME_KEY = 'eebtaq_theme_v1';
+  function getCurrentTheme() {
+    try {
+      const saved = localStorage.getItem(THEME_KEY);
+      if (saved === 'light' || saved === 'dark') return saved;
+    } catch (e) {}
+    return 'dark';
+  }
+  function applyTheme(theme) {
+    const t = theme === 'light' ? 'light' : 'dark';
+    document.documentElement.setAttribute('data-theme', t);
+    try { localStorage.setItem(THEME_KEY, t); } catch (e) {}
+    const icon = $('theme-toggle-icon');
+    if (icon) icon.textContent = t === 'light' ? '🌙' : '☀️';
+    const sel = $('admin-theme-select');
+    if (sel && sel.value !== t) sel.value = t;
+  }
+  function toggleTheme() {
+    applyTheme(getCurrentTheme() === 'light' ? 'dark' : 'light');
+  }
+
+  // ==================== PENCARIAN MANUAL SCAN QR (NO. ABSEN / NAMA / ID) ====================
+  function findScanMatches(rawQuery) {
+    const q = String(rawQuery || '').trim().toLowerCase();
+    if (!q) return [];
+    const pool = getParticipantsForCurrentUser();
+    const isNum = /^\d+$/.test(q);
+    return pool.filter(p => {
+      const no = String(p.noUrut || '').trim().toLowerCase();
+      const id = String(p.id || '').trim().toLowerCase();
+      const nama = String(p.nama || '').trim().toLowerCase();
+      if (isNum) return no === q || no.startsWith(q) || id.includes(q) || nama.includes(q);
+      return nama.includes(q) || id.includes(q) || no === q;
+    }).sort((a, b) => {
+      if (isNum) {
+        const aExact = String(a.noUrut || '').trim() === q ? 0 : 1;
+        const bExact = String(b.noUrut || '').trim() === q ? 0 : 1;
+        if (aExact !== bExact) return aExact - bExact;
+      }
+      return (parseInt(a.noUrut, 10) || 99999) - (parseInt(b.noUrut, 10) || 99999);
+    }).slice(0, 12);
+  }
+
+  function renderScanManualResults() {
+    const inp = $('manual-id-input');
+    const wrap = $('manual-search-results');
+    if (!inp || !wrap) return;
+    const q = inp.value.trim();
+    if (!q) {
+      wrap.innerHTML = '';
+      wrap.classList.add('hidden');
+      return;
+    }
+    const matches = findScanMatches(q);
+    wrap.classList.remove('hidden');
+    if (!matches.length) {
+      wrap.innerHTML = '<div style="font-size:12px; color:var(--muted); padding:8px 4px;">Tidak ada peserta yang cocok di gelombang aktif.</div>';
+      return;
+    }
+    wrap.innerHTML = matches.map(p => {
+      const noLabel = p.noUrut ? esc(p.noUrut) : '–';
+      return `<button type="button" class="scan-result-item" data-id="${esc(p.id)}">
+        <span class="scan-result-no">${noLabel}</span>
+        <div class="scan-result-main">
+          <div class="scan-result-name">${esc(p.nama)}</div>
+          <div class="scan-result-meta">${esc(p.id)}${p.shift ? ' • ' + esc(p.shift) : ''}</div>
+        </div>
+      </button>`;
+    }).join('');
+    wrap.querySelectorAll('.scan-result-item').forEach(btn => {
+      btn.onclick = () => handleScannedCode(btn.dataset.id);
+    });
+  }
+
+  // ==================== EXPORT CSV BACKUP & IJAZAH (KHUSUS ADMIN) ====================
+  function exportAdminCsvBackup() {
+    if (!state.session || state.session.level !== 'ADMIN') {
+      toast('Unduh CSV hanya untuk Admin.');
+      return;
+    }
+    const list = state.participants || [];
+    if (!list.length) {
+      toast('Belum ada data peserta untuk diunduh.');
+      return;
+    }
+    const headers = [
+      'NO.', 'ID PESERTA', 'NAMA LENGKAP', 'L/P',
+      'TEMPAT LAHIR', 'TANGGAL LAHIR', 'BIN', 'BINTI',
+      'IMAGE', 'ASAL LEMBAGA', 'GELOMBANG', 'SHIFT', 'BERITA ACARA',
+      ...SUBJECT_NAMES,
+      'TOTAL', 'RATA-RATA', 'L / TL'
+    ];
+    const cleanCell = v => '"' + String(v == null ? '' : v).replace(/\r?\n/g, ' ').replace(/"/g, '""') + '"';
+    const csvLines = [headers.map(cleanCell).join(';')];
+
+    list.forEach((p, idx) => {
+      const scores = [];
+      let sum = 0;
+      let count = 0;
+      SUBJECT_NAMES.forEach(subj => {
+        const g = getGrade(subj, p.id);
+        if (g && g.total !== '' && g.total !== undefined && !isNaN(Number(g.total))) {
+          const val = Number(g.total);
+          scores.push(val);
+          sum += val;
+          count++;
+        } else {
+          scores.push('');
+        }
+      });
+      const avg = count > 0 ? (sum / count) : '';
+      const avgStr = avg !== '' ? avg.toFixed(2) : '';
+      const sumStr = count > 0 ? sum.toFixed(2) : '';
+      // L / TL: lulus jika 8 mapel lengkap & rata-rata >= 6.0
+      const ltl = count === SUBJECT_NAMES.length ? (avg >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
+
+      const row = [
+        p.noUrut || (idx + 1),
+        p.id || '',
+        p.nama || '',
+        p.lp || '',
+        p.tempatLahir || '',
+        p.tanggalLahir || '',
+        p.bin || '',
+        p.binti || '',
+        p.foto || '',
+        p.lembaga || '',
+        p.gelombang || '',
+        p.shift || '',
+        p.beritaAcara || '',
+        ...scores,
+        sumStr,
+        avgStr,
+        ltl
+      ];
+      csvLines.push(row.map(cleanCell).join(';'));
+    });
+
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    const stamp = new Date().toISOString().slice(0, 10);
+    a.href = url;
+    a.download = 'EBTAQ_Backup_Ijazah_' + stamp + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('CSV Backup & Ijazah diunduh (' + list.length + ' peserta)');
+  }
+
   function exportHasilCsv() {
     const subj = state.session.level === 'ADMIN' ? $('hasil-subject-filter').value : state.session.level;
     const rows = Object.values(state.grades[subj] || {});
@@ -841,9 +994,19 @@
 
     $('btn-start-scan').addEventListener('click', startQrScanner);
     $('btn-stop-scan').addEventListener('click', stopQrScanner);
+    $('manual-id-input').addEventListener('input', renderScanManualResults);
     $('manual-id-form').addEventListener('submit', e => {
       e.preventDefault();
-      handleScannedCode($('manual-id-input').value);
+      const val = $('manual-id-input').value.trim();
+      const matches = findScanMatches(val);
+      if (matches.length === 1) {
+        handleScannedCode(matches[0].id);
+      } else if (matches.length > 1) {
+        renderScanManualResults();
+        toast('Ditemukan ' + matches.length + ' peserta. Ketuk nama yang sesuai.');
+      } else {
+        handleScannedCode(val);
+      }
     });
 
     $('tes-search').addEventListener('input', renderTesList);
@@ -887,7 +1050,13 @@
 
     $('hasil-search').addEventListener('input', renderHasilList);
     $('hasil-subject-filter').addEventListener('change', renderHasilList);
-    $('btn-export-csv').addEventListener('click', exportHasilCsv);
+    const btnAdminCsv = $('btn-admin-export-csv');
+    if (btnAdminCsv) btnAdminCsv.addEventListener('click', exportAdminCsvBackup);
+    const btnTheme = $('btn-toggle-theme');
+    if (btnTheme) btnTheme.addEventListener('click', toggleTheme);
+    const selTheme = $('admin-theme-select');
+    if (selTheme) selTheme.addEventListener('change', e => applyTheme(e.target.value));
+    applyTheme(getCurrentTheme());
 
     $('monitor-search').addEventListener('input', renderRekap);
     $('monitor-filter-gel').addEventListener('change', renderRekap);

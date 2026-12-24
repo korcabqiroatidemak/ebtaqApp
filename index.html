@@ -78,7 +78,10 @@
         <div class="brand-circle" style="padding:2px; overflow:hidden;"><img src="logo.png" alt="Logo EBTAQ" style="width:100%; height:100%; object-fit:contain; border-radius:50%;"></div>
         <span id="topbar-title" class="topbar-title">EBTAQ</span>
       </div>
-      <div class="topbar-right">
+      <div class="topbar-right" style="display:flex; align-items:center; gap:6px;">
+        <button type="button" id="btn-toggle-theme" class="icon-btn-dark" title="Ganti Tema Gelap/Terang" aria-label="Ganti Tema">
+          <span id="theme-toggle-icon" style="font-size:17px; line-height:1;">☀️</span>
+        </button>
         <button type="button" id="btn-sync-now" class="icon-btn-dark" title="Sinkronkan Data" aria-label="Sinkronkan">
           <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
         </button>
@@ -294,11 +297,12 @@
         </div>
 
         <div class="card">
-          <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Cari Manual via ID Peserta</div>
+          <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Cari Manual (No. Absen / Nama / ID)</div>
           <form id="manual-id-form" style="display:flex; gap:8px;">
-            <input id="manual-id-input" class="input" type="text" placeholder="REG-261202-BLDY" style="flex:1;">
+            <input id="manual-id-input" class="input" type="search" placeholder="Contoh: 12 atau Ahmad..." autocomplete="off" style="flex:1;">
             <button type="submit" class="btn btn-gold btn-sm">Cari</button>
           </form>
+          <div id="manual-search-results" class="scan-search-results hidden"></div>
         </div>
       </section>
 
@@ -389,7 +393,6 @@
       <section id="view-hasil" class="hidden">
         <div class="row-between" style="margin-bottom:10px;">
           <h2 style="font-size:18px; font-weight:800;">Hasil Ujian</h2>
-          <button type="button" id="btn-export-csv" class="btn btn-dark btn-sm">Export CSV</button>
         </div>
 
         <div class="field" style="margin-bottom:8px;">
@@ -415,10 +418,10 @@
         <div class="card" style="border-color:rgba(250,204,21,0.4);">
           <div class="row-between" style="flex-wrap:wrap; gap:10px;">
             <div>
-              <div style="font-size:13px; font-weight:700; color:var(--gold);">Gelombang Aktif Hari Ini (Kunci Jadwal Penguji)</div>
-              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Penguji hanya bisa melihat &amp; menguji peserta pada gelombang yang dipilih.</div>
+              <div style="font-size:13px; font-weight:700; color:var(--gold);">Gelombang Aktif Hari Ini (GELOMBANG AKTIF)</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Penguji hanya bisa melihat &amp; menguji peserta sesuai gelombang.</div>
             </div>
-            <select id="admin-active-wave-select" class="select" style="width:auto; min-width:170px; font-weight:700;"></select>
+            <button type="button" id="btn-admin-export-csv" class="btn btn-gold btn-sm">Unduh CSV</button>
           </div>
         </div>
 
@@ -640,6 +643,18 @@
               <select id="admin-wave-select" class="select" style="width:auto; min-width:170px; font-weight:700;"></select>
               <button type="button" id="btn-save-active-wave" class="btn btn-gold btn-sm">Simpan Gelombang</button>
             </div>
+          </div>
+        </div>
+        <div class="card">
+          <div class="row-between" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:13px; font-weight:800; margin-bottom:2px;">Tema Tampilan</div>
+              <div style="font-size:12px; color:var(--muted);">Pilih mode gelap atau terang (juga tersedia ikon di bilah atas).</div>
+            </div>
+            <select id="admin-theme-select" class="select" style="width:auto; min-width:150px; font-weight:700;">
+              <option value="dark">🌙 Gelap</option>
+              <option value="light">☀️ Terang</option>
+            </select>
           </div>
         </div>
         <div class="card">
