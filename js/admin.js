@@ -190,7 +190,11 @@
     $('edit-lemb-alamat').value = l.alamat || '';
     $('edit-lemb-gel').value = l.gel || '';
     $('edit-lemb-shift').value = l.shift || '';
-    $('modal-edit-lembaga').classList.remove('hidden');
+    const lembModal = $('modal-edit-lembaga');
+    lembModal.classList.remove('hidden');
+    $('btn-close-lembaga').onclick = () => lembModal.classList.add('hidden');
+    $('btn-save-lembaga').onclick = saveLembagaEdit;
+    lembModal.onclick = e => { if (e.target === lembModal) lembModal.classList.add('hidden'); };
   }
 
   async function saveLembagaEdit() {
@@ -295,7 +299,11 @@
     $('edit-pes-gel').value = p.gelombang || '';
     $('edit-pes-shift').value = p.shift || '';
     $('edit-pes-ba').value = p.beritaAcara || '';
-    $('modal-edit-peserta').classList.remove('hidden');
+    const pesModal = $('modal-edit-peserta');
+    pesModal.classList.remove('hidden');
+    $('btn-close-peserta').onclick = () => pesModal.classList.add('hidden');
+    $('btn-save-peserta').onclick = savePesertaEdit;
+    pesModal.onclick = e => { if (e.target === pesModal) pesModal.classList.add('hidden'); };
   }
 
   async function savePesertaEdit() {
