@@ -36,7 +36,7 @@
       totalEntries += vals.length;
       return `<tr>
         <td><b>${esc(s)}</b></td>
-        <td style="color:${prosesCount ? 'var(--gold)' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
+        <td style="color:${prosesCount ? '#facc15' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
         <td style="color:#4ade80; font-weight:700;">${freeVals.length}</td>
         <td style="color:var(--gold); font-weight:700;">${avg}</td>
         <td>${max}</td>
@@ -75,7 +75,7 @@
     $('rekap-cards').innerHTML = `
       <div class="stat-box">
         <div class="stat-label">Sedang Ujian (⏳)</div>
-        <div class="stat-value" style="color:var(--gold);">${pesertaProses}</div>
+        <div class="stat-value" style="color:#facc15;">${pesertaProses}</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Selesai 8 Mapel (✓)</div>
@@ -281,13 +281,72 @@
     renderAdminPengaturan();
   }
 
+  function getKorcamForLembaga(namaLembaga) {
+    if (!namaLembaga) return '';
+    const key = String(namaLembaga).trim().toLowerCase();
+    const found = (state.lembagaList || []).find(l =>
+      String(l.namaTpq || '').trim().toLowerCase() === key ||
+      String(l.tpqId || '').trim().toLowerCase() === key
+    );
+    return found ? String(found.korcam || '').trim() : '';
+  }
+
+  function populateAdminPesertaFilters() {
+    const korSel = $('admin-peserta-filter-korcam');
+    const lembSel = $('admin-peserta-filter-lembaga');
+    const gelSel = $('admin-peserta-filter-gel');
+    const shiftSel = $('admin-peserta-filter-shift');
+    const lpSel = $('admin-peserta-filter-lp');
+    if (!korSel || !lembSel || !gelSel || !shiftSel) return;
+
+    const fillSelect = (sel, label, values) => {
+      const cur = sel.value;
+      const sorted = Array.from(new Set(values.filter(Boolean))).sort();
+      sel.innerHTML = `<option value="">${label}</option>` +
+        sorted.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (cur && sorted.includes(cur)) sel.value = cur;
+    };
+
+    const allP = state.participants || [];
+    fillSelect(korSel, 'Semua Korcam', allP.map(p => getKorcamForLembaga(p.lembaga)).concat((state.lembagaList || []).map(l => l.korcam)));
+    fillSelect(lembSel, 'Semua Lembaga', allP.map(p => p.lembaga));
+    fillSelect(gelSel, 'Semua Gelombang', allP.map(p => p.gelombang));
+    fillSelect(shiftSel, 'Semua Shift', allP.map(p => p.shift));
+
+    [korSel, lembSel, gelSel, shiftSel, lpSel].forEach(el => {
+      if (el) el.onchange = renderAdminPeserta;
+    });
+  }
+
   function renderAdminPeserta() {
     const body = $('admin-peserta-body');
     if (!body) return;
+    populateAdminPesertaFilters();
+
     const q = ($('admin-peserta-search')?.value || '').trim().toLowerCase();
-    const list = state.participants.filter(p =>
-      !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q)
-    );
+    const fKorcam = $('admin-peserta-filter-korcam')?.value || '';
+    const fLembaga = $('admin-peserta-filter-lembaga')?.value || '';
+    const fGel = $('admin-peserta-filter-gel')?.value || '';
+    const fShift = $('admin-peserta-filter-shift')?.value || '';
+    const fLp = $('admin-peserta-filter-lp')?.value || '';
+
+    const list = (state.participants || []).filter(p => {
+      if (q && !(
+        String(p.nama || '').toLowerCase().includes(q) ||
+        String(p.id || '').toLowerCase().includes(q) ||
+        String(p.lembaga || '').toLowerCase().includes(q)
+      )) return false;
+      if (fKorcam && getKorcamForLembaga(p.lembaga) !== fKorcam) return false;
+      if (fLembaga && p.lembaga !== fLembaga) return false;
+      if (fGel && p.gelombang !== fGel) return false;
+      if (fShift && p.shift !== fShift) return false;
+      if (fLp && String(p.lp || '').trim().toLowerCase() !== fLp.toLowerCase()) return false;
+      return true;
+    });
+
+    const cntBadge = $('admin-peserta-count');
+    if (cntBadge) cntBadge.textContent = list.length + ' peserta';
+
     body.innerHTML = list.map((p, idx) => `<tr>
       <td style="text-align:center; color:var(--muted);">${idx + 1}</td>
       <td style="font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${esc(p.id)}</td>
@@ -590,5 +649,22 @@
       toast('Gagal terhubung ke Apps Script.');
     } finally {
       btn.disabled = false;
+    }
+  }
+
+  // ==================== AUTO-REFRESH MONITORING ADMIN ====================
+  let monitorPollTimer = null;
+  function startMonitorPolling() {
+    stopMonitorPolling();
+    monitorPollTimer = setInterval(() => {
+      if (state.session && state.session.level === 'ADMIN' && state.currentView === 'rekap' && !document.hidden) {
+        if (typeof syncFromApi === 'function') syncFromApi(true);
+      }
+    }, 20000);
+  }
+  function stopMonitorPolling() {
+    if (monitorPollTimer) {
+      clearInterval(monitorPollTimer);
+      monitorPollTimer = null;
     }
   }

@@ -549,11 +549,32 @@
             <h2 style="font-size:18px; font-weight:800;">Data Peserta</h2>
             <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tampilan sementara daftar seluruh peserta ujian.</div>
           </div>
-          <span class="placeholder-note">Menu Contoh</span>
+          <span id="admin-peserta-count" class="badge badge-gold">0 peserta</span>
         </div>
         <div class="card">
-          <div class="field" style="margin-bottom:10px;">
+          <div class="field" style="margin-bottom:8px;">
             <input id="admin-peserta-search" class="input" type="search" placeholder="Cari nama, ID, atau lembaga...">
+          </div>
+          <div class="filter-row-3" style="margin-bottom:8px;">
+            <select id="admin-peserta-filter-korcam" class="select">
+              <option value="">Semua Korcam</option>
+            </select>
+            <select id="admin-peserta-filter-lembaga" class="select">
+              <option value="">Semua Lembaga</option>
+            </select>
+            <select id="admin-peserta-filter-gel" class="select">
+              <option value="">Semua Gelombang</option>
+            </select>
+          </div>
+          <div class="filter-row" style="margin-bottom:10px;">
+            <select id="admin-peserta-filter-shift" class="select">
+              <option value="">Semua Shift</option>
+            </select>
+            <select id="admin-peserta-filter-lp" class="select">
+              <option value="">Semua L/P</option>
+              <option value="Laki-laki">Laki-laki</option>
+              <option value="Perempuan">Perempuan</option>
+            </select>
           </div>
           <div class="table-wrap">
             <table>

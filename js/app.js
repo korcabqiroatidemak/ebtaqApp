@@ -567,6 +567,7 @@
     const btnResetG = $('btn-admin-reset-grade');
     if (btnResetG) {
       btnResetG.classList.toggle('hidden', !(state.session && state.session.level === 'ADMIN' && existing));
+      btnResetG.onclick = resetCurrentGrade;
     }
 
     const container = $('grade-rubric-container');
