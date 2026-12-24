@@ -954,3 +954,63 @@
       max-height: 72px;
       overflow: hidden;
     }
+
+    /* ===== TAMPILAN CHAT MIRIP WHATSAPP ===== */
+.wa-chat-body {
+  background: #0b141a;
+  border: 1px solid #222e35;
+  border-radius: 14px;
+  padding: 12px;
+  min-height: 280px;
+  max-height: 55vh;
+  overflow-y: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+.wa-empty {
+  margin: auto;
+  color: #8696a0;
+  font-size: 12.5px;
+  text-align: center;
+  padding: 16px;
+}
+.wa-row { display: flex; width: 100%; }
+.wa-row.mine { justify-content: flex-end; }
+.wa-row.theirs { justify-content: flex-start; }
+.wa-bubble {
+  max-width: 82%;
+  padding: 7px 10px 6px;
+  border-radius: 10px;
+  font-size: 13.5px;
+  line-height: 1.4;
+  word-break: break-word;
+  white-space: pre-wrap;
+}
+.wa-bubble.mine {
+  background: #005c4b;
+  color: #e9edef;
+  border-top-right-radius: 2px;
+}
+.wa-bubble.theirs {
+  background: #202c33;
+  color: #e9edef;
+  border-top-left-radius: 2px;
+}
+.wa-bubble.broadcast {
+  border-left: 3px solid #38bdf8;
+}
+.wa-sender {
+  font-size: 11px;
+  font-weight: 800;
+  color: #facc15;
+  margin-bottom: 2px;
+}
+.wa-bubble.mine .wa-sender { color: #99f6e4; }
+.wa-time {
+  font-size: 10px;
+  color: rgba(233, 237, 239, 0.65);
+  text-align: right;
+  margin-top: 3px;
+}
+.wa-tick { color: #53bdeb; font-weight: 700; }
