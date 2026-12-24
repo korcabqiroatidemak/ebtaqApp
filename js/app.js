@@ -1,0 +1,972 @@
+/* E-EBTAQ Penguji - Logika Utama Aplikasi */
+'use strict';
+
+  const state = {
+    apiUrl: typeof DEFAULT_API_URL === 'string' ? DEFAULT_API_URL : '',
+    session: null,
+    users: DEFAULT_USERS,
+    participants: SAMPLE_PARTICIPANTS,
+    lembagaList: [],
+    editingTpqId: null,
+    editingParticipantId: null,
+    adminUsers: [],
+    editingUsername: null,
+    loginQrScanner: null,
+    loginQrRunning: false,
+    // grades[subject][participantId] = { scores: {}, total: 8.5, status: 'FREE', updatedAt: '...' }
+    grades: {},
+    pendingQueue: [],
+    currentView: 'home',
+    activeWave: 'Gelombang 1',
+    activeStudentId: null,
+    activeSubject: 'Fashohah',
+    draftScores: {},
+    directTotal: '',
+    qrScanner: null,
+    qrRunning: false
+  };
+
+  function safeLoad() {
+    try {
+      const raw = localStorage.getItem(STORAGE_KEY);
+      if (!raw) return;
+      const saved = JSON.parse(raw);
+      state.apiUrl = DEFAULT_API_URL;
+      if (typeof saved.activeWave === 'string') state.activeWave = saved.activeWave;
+      if (saved.session) state.session = saved.session;
+      if (saved.grades && typeof saved.grades === 'object') state.grades = saved.grades;
+      if (Array.isArray(saved.pendingQueue)) state.pendingQueue = saved.pendingQueue;
+      if (Array.isArray(saved.lembagaList)) state.lembagaList = saved.lembagaList;
+    } catch (e) {}
+  }
+
+  function seedDemoGradesIfEmpty() { /* Data hardcode demo dihapus — murni dari sync spreadsheet */ }
+
+  function safeSave() {
+    try {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({
+        apiUrl: state.apiUrl,
+        activeWave: state.activeWave,
+        session: state.session,
+        grades: state.grades,
+        pendingQueue: state.pendingQueue,
+        lembagaList: state.lembagaList
+      }));
+    } catch (e) {}
+  }
+
+  function $(id) { return document.getElementById(id); }
+
+  function esc(str) {
+    return String(str == null ? '' : str)
+      .replace(/&/g, '&amp;')
+      .replace(/</g, '&lt;')
+      .replace(/>/g, '&gt;')
+      .replace(/"/g, '&quot;');
+  }
+
+  let toastTimer = null;
+  function toast(msg) {
+    const el = $('toast');
+    el.textContent = msg;
+    el.classList.add('show');
+    clearTimeout(toastTimer);
+    toastTimer = setTimeout(() => el.classList.remove('show'), 2600);
+  }
+
+  function currentSubjectForRole() {
+    if (!state.session) return 'Fashohah';
+    return state.session.level === 'ADMIN' ? state.activeSubject : state.session.level;
+  }
+
+  function getGrade(subject, studentId) {
+    return (state.grades[subject] && state.grades[subject][studentId]) || null;
+  }
+
+  function setGradeLocal(subject, studentId, record) {
+    if (!state.grades[subject]) state.grades[subject] = {};
+    state.grades[subject][studentId] = record;
+    safeSave();
+  }
+
+  // Cek apakah peserta sedang diuji di mata uji LAIN (tanpa membocorkan nilainya)
+  function findOtherActiveSubject(studentId, mySubject) {
+    for (const s of SUBJECT_NAMES) {
+      if (s === mySubject) continue;
+      const g = getGrade(s, studentId);
+      if (g && g.status === 'PROSES') return s;
+    }
+    return null;
+  }
+
+  // Filter peserta berdasarkan Gelombang Aktif hari ini (Admin bisa lihat semua)
+  function getParticipantsForCurrentUser() {
+    if (!state.session) return state.participants;
+    if (state.session.level === 'ADMIN') return state.participants;
+    if (!state.activeWave) return state.participants;
+    return state.participants.filter(p => p.gelombang === state.activeWave);
+  }
+
+  function buildPhotoHtml(fotoUrl, nama) {
+    if (fotoUrl && fotoUrl.length > 8) {
+      let src = fotoUrl;
+      const mOpen = fotoUrl.match(/id=([a-zA-Z0-9_-]+)/);
+      const mD = fotoUrl.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const fid = (mOpen && mOpen[1]) || (mD && mD[1]) || '';
+      if (fid) src = 'https://drive.google.com/thumbnail?id=' + fid + '&sz=w300';
+      return `<img src="${esc(src)}" alt="Foto ${esc(nama)}">`;
+    }
+    const initials = String(nama || 'P').trim().split(/\s+/).slice(0, 2).map(w => w[0]).join('').toUpperCase();
+    return `<div style="display:flex; flex-direction:column; align-items:center; justify-content:center; color:var(--gold); text-align:center; padding:8px;">
+      <div style="font-size:28px; font-weight:800; line-height:1;">${esc(initials)}</div>
+      <div style="font-size:10px; color:var(--muted); margin-top:6px;">Foto 3×4</div>
+    </div>`;
+  }
+
+  // ==================== VIEW NAVIGATION ====================
+  function showView(viewName, fromHistory) {
+    if (state.currentView === 'scan' && viewName !== 'scan') {
+      stopQrScanner();
+    }
+    state.currentView = viewName;
+    if (!fromHistory && window.history && window.history.pushState) {
+      const curSt = window.history.state;
+      if (!curSt || curSt.view !== viewName) {
+        window.history.pushState({ view: viewName }, '', '#' + viewName);
+      }
+    }
+
+    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan'].forEach(v => {
+      $('view-' + v).classList.toggle('hidden', v !== viewName);
+    });
+    if ((viewName === 'rekap' || viewName.startsWith('admin-')) && state.session && state.session.level !== 'ADMIN') {
+      toast('Menu Monitoring hanya untuk Admin');
+      viewName = 'home';
+      $('view-rekap').classList.add('hidden');
+      $('view-home').classList.remove('hidden');
+    }
+    const shell = document.querySelector('.app-shell');
+    if (shell) shell.classList.toggle('wide-mode', viewName === 'rekap' || viewName === 'grade');
+
+    document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.nav === viewName);
+    });
+    document.querySelectorAll('.drawer-item[data-nav]').forEach(btn => {
+      btn.classList.toggle('active', btn.dataset.nav === viewName);
+    });
+
+    const roleLabel = state.session ? state.session.level.toUpperCase() : '';
+    const titleMap = {
+      home: 'EBTAQ ' + roleLabel,
+      scan: 'Scan QR • ' + roleLabel,
+      tes: 'Daftar Peserta',
+      grade: 'Input Nilai',
+      hasil: 'Hasil Ujian',
+      rekap: 'Hasil Ujian / Monitoring',
+      'admin-edit-nilai': 'Edit Nilai',
+      'admin-lembaga': 'Data Lembaga',
+      'admin-peserta': 'Data Peserta',
+      'admin-akun': 'Akun & QR Login',
+      'admin-pengaturan': 'Pengaturan Admin'
+    };
+    $('topbar-title').textContent = titleMap[viewName] || 'EBTAQ';
+
+    closeDrawer();
+
+    if (viewName === 'home') renderHome();
+    if (viewName === 'scan') renderScanView();
+    if (viewName === 'tes') renderTesList();
+    if (viewName === 'hasil') renderHasilList();
+    if (viewName === 'rekap') renderRekap();
+    if (viewName === 'admin-edit-nilai') renderAdminEditNilai();
+    if (viewName === 'admin-lembaga') renderAdminLembaga();
+    if (viewName === 'admin-peserta') renderAdminPeserta();
+    if (viewName === 'admin-akun') renderAdminAkun();
+    if (viewName === 'admin-pengaturan') renderAdminPengaturan();
+  }
+
+  function openDrawer() {
+    $('side-drawer').classList.add('open');
+    $('drawer-backdrop').classList.add('open');
+  }
+  function closeDrawer() {
+    $('side-drawer').classList.remove('open');
+    $('drawer-backdrop').classList.remove('open');
+  }
+
+  // ==================== LOGIN / LOGOUT ====================
+  function renderQuickRoleChips() { /* Auto-input akun dihapus */ }
+
+  function enterApp() {
+    $('view-login').classList.add('hidden');
+    $('app-chrome').classList.remove('hidden');
+    $('drawer-user-title').textContent = 'EBTAQ ' + state.session.level.toUpperCase();
+    $('drawer-user-role').textContent = 'Login: ' + state.session.user + ' (' + state.session.nama + ')';
+    state.activeSubject = state.session.level === 'ADMIN' ? 'Fashohah' : state.session.level;
+    const isAdmin = state.session.level === 'ADMIN';
+    const chrome = $('app-chrome');
+    if (chrome) {
+      chrome.classList.toggle('is-admin', isAdmin);
+      chrome.classList.toggle('is-penguji', !isAdmin);
+    }
+    const pengujiNav = $('nav-penguji-group');
+    const adminNav = $('nav-admin-group');
+    const pengujiHome = $('home-penguji-grid');
+    const adminHome = $('home-admin-grid');
+    const bottomNav = document.querySelector('.bottom-nav');
+    if (pengujiNav) pengujiNav.classList.toggle('hidden', isAdmin);
+    if (adminNav) adminNav.classList.toggle('hidden', !isAdmin);
+    if (pengujiHome) pengujiHome.classList.toggle('hidden', isAdmin);
+    if (adminHome) adminHome.classList.toggle('hidden', !isAdmin);
+    if (bottomNav) bottomNav.classList.toggle('hidden', isAdmin);
+    populateGelombangFilter();
+    showView('home', true);
+    if (window.history && window.history.replaceState) {
+      window.history.replaceState({ view: 'home' }, '', '#home');
+    }
+  }
+
+  async function performServerLogin(payload) {
+    const errEl = $('login-error');
+    const btnM = $('btn-login-manual');
+    if (errEl) errEl.classList.add('hidden');
+    if (btnM) btnM.disabled = true;
+    toast('Memverifikasi akses...');
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(Object.assign({ action: 'login' }, payload))
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success) && data.session) {
+        stopLoginQrScanner();
+        state.session = data.session;
+        safeSave();
+        await syncFromApi(true);
+        enterApp();
+        toast('Selamat datang, ' + state.session.user);
+      } else {
+        const msg = (data && data.error) || 'Akses ditolak: token/sandi tidak cocok.';
+        if (errEl) {
+          errEl.textContent = msg;
+          errEl.classList.remove('hidden');
+        }
+        toast(msg);
+      }
+    } catch (e) {
+      const msg = 'Gagal terhubung ke server Apps Script.';
+      if (errEl) {
+        errEl.textContent = msg;
+        errEl.classList.remove('hidden');
+      }
+      toast(msg);
+    } finally {
+      if (btnM) btnM.disabled = false;
+    }
+  }
+
+  function doLogin(userInput, passInput) {
+    performServerLogin({ user: userInput.trim(), pass: passInput });
+  }
+
+  function startLoginQrScanner() {
+    if (typeof Html5Qrcode === 'undefined') {
+      toast('Library kamera QR belum termuat.');
+      return;
+    }
+    const wrap = $('login-qr-wrap');
+    if (wrap) wrap.classList.remove('hidden');
+    if (state.loginQrRunning) return;
+    try {
+      state.loginQrScanner = new Html5Qrcode('login-qr-reader');
+      state.loginQrScanner.start(
+        { facingMode: 'environment' },
+        { fps: 10, qrbox: { width: 220, height: 220 } },
+        decodedText => {
+          stopLoginQrScanner();
+          const token = String(decodedText || '').trim();
+          if (token) performServerLogin({ token: token });
+        },
+        () => {}
+      ).then(() => {
+        state.loginQrRunning = true;
+      }).catch(() => {
+        if (wrap) wrap.classList.add('hidden');
+        toast('Izin kamera ditolak. Gunakan login manual.');
+      });
+    } catch (e) {
+      if (wrap) wrap.classList.add('hidden');
+      toast('Kamera tidak tersedia. Gunakan login manual.');
+    }
+  }
+
+  function stopLoginQrScanner() {
+    const wrap = $('login-qr-wrap');
+    if (wrap) wrap.classList.add('hidden');
+    if (state.loginQrScanner && state.loginQrRunning) {
+      state.loginQrScanner.stop().then(() => {
+        try { state.loginQrScanner.clear(); } catch (e) {}
+      }).catch(() => {});
+    }
+    state.loginQrRunning = false;
+  }
+
+  function doLogout() {
+    stopQrScanner();
+    state.session = null;
+    safeSave();
+    $('modal-logout').classList.add('hidden');
+    $('app-chrome').classList.add('hidden');
+    $('view-login').classList.remove('hidden');
+    $('login-pass').value = '';
+    toast('Anda telah keluar');
+  }
+
+  // ==================== HOME ====================
+  function renderHome() {
+    const subj = currentSubjectForRole();
+    const isAdmin = state.session.level === 'ADMIN';
+    const chrome = $('app-chrome');
+    if (chrome) {
+      chrome.classList.toggle('is-admin', isAdmin);
+      chrome.classList.toggle('is-penguji', !isAdmin);
+    }
+    const waveLabel = state.activeWave ? state.activeWave : 'Semua Gelombang';
+    $('home-subtitle').textContent = isAdmin
+      ? 'Mode Administrator • Jadwal aktif: ' + waveLabel
+      : 'Penguji: ' + subj + ' • Jadwal aktif: ' + waveLabel;
+
+    const badge = $('home-mode-badge');
+    badge.textContent = state.apiUrl ? 'Terhubung API' : 'Terkunci ke API';
+    badge.className = 'badge ' + (state.apiUrl ? 'badge-green' : 'badge-gold');
+
+    const visibleParticipants = getParticipantsForCurrentUser();
+    const totalParticipants = visibleParticipants.length;
+    let gradedCount = 0;
+    let sum = 0;
+
+    if (isAdmin) {
+      SUBJECT_NAMES.forEach(s => {
+        const vals = Object.values(state.grades[s] || {});
+        gradedCount += vals.length;
+        vals.forEach(v => { sum += Number(v.total) || 0; });
+      });
+      $('home-avg-sub').textContent = 'Rata-rata gabungan semua mata uji';
+    } else {
+      const vals = Object.values(state.grades[subj] || {});
+      gradedCount = vals.length;
+      vals.forEach(v => { sum += Number(v.total) || 0; });
+      $('home-avg-sub').textContent = 'Mata uji ' + subj + ' (maks. 9.0)';
+    }
+
+    $('stat-graded').textContent = gradedCount;
+    $('stat-total').textContent = totalParticipants;
+    $('stat-avg').textContent = gradedCount > 0 ? (sum / gradedCount).toFixed(2) : '-';
+
+    const qCard = $('offline-queue-card');
+    if (state.pendingQueue.length > 0) {
+      qCard.classList.remove('hidden');
+      $('offline-queue-text').textContent = state.pendingQueue.length + ' nilai menunggu dikirim ke spreadsheet';
+    } else {
+      qCard.classList.add('hidden');
+    }
+  }
+
+
+  // ==================== TES (LIST PESERTA) ====================
+  function populateGelombangFilter() {
+    const sel = $('tes-filter-shift');
+    if (!sel) return;
+    const pool = getParticipantsForCurrentUser();
+    const shifts = Array.from(new Set(pool.map(p => p.shift).filter(Boolean))).sort();
+    sel.innerHTML = '<option value="">Semua Shift</option>' +
+      shifts.map(s => `<option value="${esc(s)}">${esc(s)}</option>`).join('');
+  }
+
+  function renderTesList() {
+    const q = $('tes-search').value.trim().toLowerCase();
+    const shiftFilter = $('tes-filter-shift') ? $('tes-filter-shift').value : '';
+    const st = $('tes-filter-status').value;
+    const subj = currentSubjectForRole();
+    const isAdmin = state.session.level === 'ADMIN';
+    const chrome = $('app-chrome');
+    if (chrome) {
+      chrome.classList.toggle('is-admin', isAdmin);
+      chrome.classList.toggle('is-penguji', !isAdmin);
+    }
+    const sourceList = getParticipantsForCurrentUser();
+
+    const filtered = sourceList.filter(p => {
+      const matchQ = !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q);
+      const matchGel = !shiftFilter || p.shift === shiftFilter;
+      const g = getGrade(subj, p.id);
+      const done = g && g.status === 'FREE';
+      const matchSt = st === 'all' || (st === 'graded' ? done : !done);
+      return matchQ && matchGel && matchSt;
+    });
+
+    $('tes-count-badge').textContent = filtered.length + ' peserta';
+    const wrap = $('tes-list');
+
+    if (filtered.length === 0) {
+      wrap.innerHTML = '<div class="empty-state">Tidak ada peserta pada jadwal gelombang ini.</div>';
+      return;
+    }
+
+    wrap.innerHTML = filtered.map(p => {
+      const g = getGrade(subj, p.id);
+      const busyAt = findOtherActiveSubject(p.id, subj);
+      const lockedOther = !isAdmin && !!busyAt;
+
+      let pillHtml = `<div class="score-pill">–</div>`;
+      if (lockedOther) {
+        pillHtml = `<div class="score-pill" style="background:rgba(250,204,21,0.14); color:#facc15; border-color:rgba(250,204,21,0.4); font-size:11px;">⏳ Di ${esc(busyAt)}</div>`;
+      } else if (g && g.status === 'PROSES') {
+        pillHtml = `<div class="score-pill graded" style="font-size:13px;">⏳ ${Number(g.total).toFixed(2)}</div>`;
+      } else if (g && g.status === 'FREE') {
+        pillHtml = `<div class="score-pill graded" style="color:#4ade80; border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.12); font-size:13px;">✓ ${Number(g.total).toFixed(2)}</div>`;
+      } else if (g) {
+        pillHtml = `<div class="score-pill graded" style="color:#f87171; border-color:rgba(239,68,68,0.45); background:rgba(239,68,68,0.12); font-size:13px;">↻ ${Number(g.total).toFixed(2)}</div>`;
+      }
+
+      return `
+        <div class="participant-card ${lockedOther ? 'locked-other' : ''}" data-id="${esc(p.id)}" data-busy="${esc(busyAt || '')}">
+          <div class="p-meta">
+            <div class="p-name">${esc(p.nama)}</div>
+            <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${p.beritaAcara ? ' • <b style="color:#fde68a;">Ada Berita Acara</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
+          </div>
+          ${pillHtml}
+        </div>
+      `;
+    }).join('');
+
+    wrap.querySelectorAll('.participant-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (!isAdmin && card.dataset.busy) {
+          toast('⏳ Peserta sedang ujian di ' + card.dataset.busy + '. Tidak bisa diuji bersamaan.');
+          return;
+        }
+        openGrading(card.dataset.id);
+      });
+    });
+  }
+
+  // ==================== GRADING FORM ====================
+  function openGrading(studentId) {
+    const student = state.participants.find(p => p.id === studentId);
+    if (!student) return;
+    state.activeStudentId = studentId;
+
+    const isAdmin = state.session.level === 'ADMIN';
+    const chrome = $('app-chrome');
+    if (chrome) {
+      chrome.classList.toggle('is-admin', isAdmin);
+      chrome.classList.toggle('is-penguji', !isAdmin);
+    }
+    $('grade-admin-picker').classList.toggle('hidden', !isAdmin);
+
+    if (isAdmin) {
+      const sel = $('grade-subject-select');
+      sel.innerHTML = SUBJECT_NAMES.map(s => `<option value="${s}" ${s === state.activeSubject ? 'selected' : ''}>${s}</option>`).join('');
+    }
+
+    renderGradingForm();
+    showView('grade');
+  }
+
+  function renderGradingForm() {
+    const student = state.participants.find(p => p.id === state.activeStudentId);
+    if (!student) return;
+    const subj = currentSubjectForRole();
+    const existing = getGrade(subj, student.id);
+    const items = RUBRICS[subj] || [];
+
+    $('grade-subject-badge').textContent = subj;
+    $('grade-student-card').innerHTML = `
+      <div class="student-photo-frame">${buildPhotoHtml(student.foto, student.nama)}</div>
+      <div style="text-align:center;">
+        <div style="font-size:16px; font-weight:800; line-height:1.25;">${esc(student.nama)}</div>
+        <div style="font-size:12px; color:var(--gold); font-weight:700; margin-top:4px;">${esc(student.id)}</div>
+        <div style="font-size:12px; color:var(--muted); margin-top:4px;">${esc(student.lp)} • ${esc(student.gelombang)} (${esc(student.shift)})</div>
+        ${state.session && state.session.level === 'ADMIN' ? '<div style="font-size:12px; color:var(--muted); margin-top:2px;">' + esc(student.lembaga) + '</div>' : ''}
+      </div>
+      <div class="ba-alert" style="margin-top:12px; text-align:left;">
+        <div style="font-weight:800; text-transform:uppercase; font-size:10.5px; letter-spacing:0.4px; margin-bottom:3px;">Berita Acara / Kondisi Peserta</div>
+        <div>${student.beritaAcara ? esc(student.beritaAcara) : 'Tidak ada catatan khusus.'}</div>
+      </div>
+    `;
+
+    // Default setiap indikator adalah NILAI SEMPURNA (item.max)
+    state.draftScores = {};
+    items.forEach(item => {
+      if (existing && existing.scores && existing.scores[item.key] !== undefined) {
+        state.draftScores[item.key] = Number(existing.scores[item.key]);
+      } else {
+        state.draftScores[item.key] = item.max;
+      }
+    });
+
+    state.directTotal = existing && existing.isDirect ? String(existing.total) : '';
+    $('grade-direct-total').value = state.directTotal;
+    $('grade-status-select').value = existing ? existing.status : 'PROSES';
+
+    const container = $('grade-rubric-container');
+    container.innerHTML = items.map(item => {
+      const curVal = Number(state.draftScores[item.key]);
+      const isDeducted = curVal < item.max;
+      return `
+        <div class="stepper-row ${isDeducted ? 'deducted' : ''}" data-row-key="${esc(item.key)}">
+          <div style="min-width:0; flex:1;">
+            <div class="rubric-title ${item.rtl ? 'rtl' : ''}" style="${item.rtl ? 'text-align:right;' : ''}">${esc(item.label)}</div>
+            <div class="step-max">Maks. ${item.max} • Langkah −${item.step}</div>
+          </div>
+          <div class="stepper-controls">
+            <button type="button" class="step-btn minus" data-dir="-1" data-key="${esc(item.key)}" data-step="${item.step}" data-max="${item.max}" ${curVal <= 0 ? 'disabled' : ''}>−</button>
+            <span class="step-val" data-val-for="${esc(item.key)}">${curVal.toFixed(2).replace(/\.00$/, '')}</span>
+            <button type="button" class="step-btn plus" data-dir="1" data-key="${esc(item.key)}" data-step="${item.step}" data-max="${item.max}" ${curVal >= item.max ? 'disabled' : ''}>+</button>
+          </div>
+        </div>
+      `;
+    }).join('');
+
+    container.querySelectorAll('.step-btn').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const k = btn.dataset.key;
+        const dir = Number(btn.dataset.dir);
+        const step = Number(btn.dataset.step);
+        const max = Number(btn.dataset.max);
+        const cur = Number(state.draftScores[k]);
+        const next = Math.min(max, Math.max(0, Number((cur + dir * step).toFixed(2))));
+
+        state.draftScores[k] = next;
+        state.directTotal = '';
+        $('grade-direct-total').value = '';
+
+        const row = container.querySelector('[data-row-key="' + CSS.escape(k) + '"]');
+        if (row) {
+          row.classList.toggle('deducted', next < max);
+          const lbl = row.querySelector('[data-val-for="' + CSS.escape(k) + '"]');
+          if (lbl) lbl.textContent = next.toFixed(2).replace(/\.00$/, '');
+          const minusBtn = row.querySelector('.minus');
+          const plusBtn = row.querySelector('.plus');
+          if (minusBtn) minusBtn.disabled = next <= 0;
+          if (plusBtn) plusBtn.disabled = next >= max;
+        }
+        updateTotalDisplay();
+      });
+    });
+
+    updateTotalDisplay();
+  }
+
+  function calcDraftTotal() {
+    if (state.directTotal !== '') {
+      const n = parseFloat(state.directTotal);
+      return Number.isFinite(n) ? Math.min(9, Math.max(0, n)) : 0;
+    }
+    const sum = Object.values(state.draftScores).reduce((s, v) => s + (Number(v) || 0), 0);
+    return Math.min(9, Number(sum.toFixed(2)));
+  }
+
+  function updateTotalDisplay() {
+    $('grade-total-display').textContent = calcDraftTotal().toFixed(2);
+  }
+
+  async function saveCurrentGrade(overrideStatus) {
+    const student = state.participants.find(p => p.id === state.activeStudentId);
+    if (!student) return;
+    const subj = currentSubjectForRole();
+    const total = Number(calcDraftTotal().toFixed(2));
+    const status = overrideStatus || $('grade-status-select').value;
+    const isDirect = state.directTotal !== '';
+
+    const payload = {
+      action: 'saveGrade',
+      subject: subj,
+      id: student.id,
+      nama: student.nama,
+      scores: isDirect ? {} : Object.assign({}, state.draftScores),
+      total: total,
+      status: status,
+      isDirect: isDirect,
+      penilai: state.session.user,
+      updatedAt: new Date().toISOString()
+    };
+
+    setGradeLocal(subj, student.id, payload);
+
+    if (state.apiUrl) {
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && (data.success || data.ok)) {
+          toast('Nilai ' + subj + ' tersimpan ke Spreadsheet!');
+        } else {
+          enqueueOffline(payload);
+          toast('Disimpan lokal (antre sinkronisasi)');
+        }
+      } catch (e) {
+        enqueueOffline(payload);
+        toast('Offline: nilai masuk antrean sinkronisasi');
+      }
+    } else {
+      toast('Nilai ' + subj + ' tersimpan (' + total.toFixed(2) + ')');
+    }
+
+    showView('hasil');
+  }
+
+  function enqueueOffline(payload) {
+    state.pendingQueue = state.pendingQueue.filter(
+      q => !(q.subject === payload.subject && q.id === payload.id)
+    );
+    state.pendingQueue.push(payload);
+    safeSave();
+  }
+
+  async function flushQueue() {
+    if (!state.apiUrl) {
+      toast('Atur URL Apps Script dulu di Pengaturan');
+      return;
+    }
+    if (state.pendingQueue.length === 0) {
+      toast('Tidak ada antrean yang perlu dikirim');
+      return;
+    }
+
+    const remaining = [];
+    let sent = 0;
+    for (const item of state.pendingQueue) {
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(item)
+        });
+        const data = await res.json();
+        if (data && (data.success || data.ok)) sent++;
+        else remaining.push(item);
+      } catch (e) {
+        remaining.push(item);
+      }
+    }
+    state.pendingQueue = remaining;
+    safeSave();
+    renderHome();
+    toast(sent + ' nilai tersinkron, ' + remaining.length + ' tersisa');
+  }
+
+  // ==================== HASIL UJIAN ====================
+  function renderHasilList() {
+    const isAdmin = state.session.level === 'ADMIN';
+    const chrome = $('app-chrome');
+    if (chrome) {
+      chrome.classList.toggle('is-admin', isAdmin);
+      chrome.classList.toggle('is-penguji', !isAdmin);
+    }
+    const filterWrap = $('hasil-subject-filter-wrap');
+    filterWrap.classList.toggle('hidden', !isAdmin);
+
+    if (isAdmin && $('hasil-subject-filter').options.length === 0) {
+      $('hasil-subject-filter').innerHTML = SUBJECT_NAMES.map(s => `<option value="${s}">${s}</option>`).join('');
+      $('hasil-subject-filter').value = state.activeSubject;
+    }
+
+    const subj = isAdmin ? $('hasil-subject-filter').value : state.session.level;
+    const q = $('hasil-search').value.trim().toLowerCase();
+    const entries = Object.values(state.grades[subj] || {}).filter(
+      r => !q || String(r.nama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q)
+    );
+
+    const wrap = $('hasil-list');
+    if (entries.length === 0) {
+      wrap.innerHTML = `<div class="empty-state">Belum ada peserta yang dinilai untuk <b>${esc(subj)}</b>.<br>Gunakan menu <b>Scan QR</b> atau <b>TES</b> untuk mulai menilai.</div>`;
+      return;
+    }
+
+    wrap.innerHTML = entries
+      .sort((a, b) => (b.updatedAt || '').localeCompare(a.updatedAt || ''))
+      .map(r => `
+        <div class="participant-card" data-id="${esc(r.id)}" data-subj="${esc(subj)}">
+          <div class="p-meta">
+            <div class="p-name">${esc(r.nama)}</div>
+            <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (r.status === 'PROSES' ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (r.status === 'PROSES' ? '⏳ Sedang Ujian' : '↻ Ulang')}</span></div>
+          </div>
+          <div class="score-pill graded">${Number(r.total).toFixed(2)}</div>
+        </div>
+      `).join('');
+
+    wrap.querySelectorAll('.participant-card').forEach(card => {
+      card.addEventListener('click', () => {
+        if (state.session.level === 'ADMIN') state.activeSubject = card.dataset.subj;
+        openGrading(card.dataset.id);
+      });
+    });
+  }
+
+  function exportHasilCsv() {
+    const subj = state.session.level === 'ADMIN' ? $('hasil-subject-filter').value : state.session.level;
+    const rows = Object.values(state.grades[subj] || {});
+    if (rows.length === 0) {
+      toast('Belum ada data nilai untuk diekspor');
+      return;
+    }
+    const headers = ['ID', 'PESERTA', ...RUBRICS[subj].map(r => r.key), 'Total Nilai', 'STATUS'];
+    const csvLines = [headers.map(h => '"' + h.replace(/"/g, '""') + '"').join(',')];
+    rows.forEach(r => {
+      const line = [
+        r.id,
+        r.nama,
+        ...RUBRICS[subj].map(item => (r.scores && r.scores[item.key] !== undefined ? r.scores[item.key] : '')),
+        r.total,
+        r.status
+      ];
+      csvLines.push(line.map(v => '"' + String(v).replace(/"/g, '""') + '"').join(','));
+    });
+
+    const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = 'Hasil_' + subj + '.csv';
+    document.body.appendChild(a);
+    a.click();
+    a.remove();
+    URL.revokeObjectURL(url);
+    toast('File CSV ' + subj + ' diunduh');
+  }
+
+
+  // ==================== SYNC FROM APPS SCRIPT (OPTIONAL) ====================
+  async function syncFromApi(silent) {
+    const statusEl = $('login-sync-status');
+    if (statusEl) {
+      statusEl.style.color = 'var(--muted)';
+      statusEl.textContent = 'Menyinkronkan data dari spreadsheet...';
+    }
+    if (!silent) toast('Menyinkronkan data...');
+    try {
+      const sep = DEFAULT_API_URL.includes('?') ? '&' : '?';
+      const res = await fetch(DEFAULT_API_URL + sep + 'api=penguji_init');
+      const data = await res.json();
+      if (data && (data.success || data.ok)) {
+        state.participants = Array.isArray(data.participants) ? data.participants : [];
+        state.users = Array.isArray(data.users) ? data.users : [];
+        if (data.grades && typeof data.grades === 'object') {
+          state.grades = data.grades;
+        }
+        if (Array.isArray(data.lembaga)) {
+          state.lembagaList = data.lembaga;
+        }
+        if (typeof data.activeWave === 'string') {
+          state.activeWave = data.activeWave;
+        }
+        safeSave();
+        populateGelombangFilter();
+        if (state.session) showView(state.currentView);
+        const msg = 'Terhubung ke server (' + state.participants.length + ' peserta termuat)';
+        if (statusEl) {
+          statusEl.style.color = 'var(--success)';
+          statusEl.textContent = '✓ ' + msg;
+        }
+        if (!silent) toast(msg);
+        return true;
+      } else {
+        const errMsg = 'Sync gagal: respons tidak valid' + (data && data.error ? ' (' + data.error + ')' : '');
+        if (statusEl) {
+          statusEl.style.color = 'var(--danger)';
+          statusEl.textContent = '✕ ' + errMsg;
+        }
+        if (!silent) toast(errMsg);
+        return false;
+      }
+    } catch (e) {
+      const errMsg = 'Gagal terhubung ke API Apps Script.';
+      if (statusEl) {
+        statusEl.style.color = 'var(--danger)';
+        statusEl.textContent = '✕ ' + errMsg;
+      }
+      if (!silent) toast(errMsg);
+      return false;
+    }
+  }
+
+  // ==================== SETTINGS MODAL ====================
+  function openSettings() { /* URL terkunci di js/config.js */ }
+
+  // ==================== INIT EVENTS ====================
+  function bindEvents() {
+    $('login-form').addEventListener('submit', e => {
+      e.preventDefault();
+      doLogin($('login-user').value, $('login-pass').value);
+    });
+
+    $('btn-open-drawer').addEventListener('click', openDrawer);
+    $('drawer-backdrop').addEventListener('click', closeDrawer);
+    $('btn-sync-now').addEventListener('click', () => {
+      if (state.pendingQueue.length > 0) flushQueue();
+      else syncFromApi();
+    });
+
+    document.querySelectorAll('[data-nav]').forEach(el => {
+      el.addEventListener('click', () => showView(el.dataset.nav));
+    });
+
+    const bSyncLogin = $('btn-sync-login'); if (bSyncLogin) bSyncLogin.addEventListener('click', () => syncFromApi(false));
+    const bAdminSync = $('btn-admin-sync-now'); if (bAdminSync) bAdminSync.addEventListener('click', () => syncFromApi(false));
+    
+    
+
+    const bHL = $('btn-home-logout'); if (bHL) bHL.addEventListener('click', () => $('modal-logout').classList.remove('hidden'));
+    const bNL = $('btn-nav-logout'); if (bNL) bNL.addEventListener('click', () => $('modal-logout').classList.remove('hidden'));
+    $('btn-drawer-logout').addEventListener('click', () => { closeDrawer(); $('modal-logout').classList.remove('hidden'); });
+    $('btn-cancel-logout').addEventListener('click', () => $('modal-logout').classList.add('hidden'));
+    $('btn-confirm-logout').addEventListener('click', doLogout);
+
+    $('btn-start-scan').addEventListener('click', startQrScanner);
+    $('btn-stop-scan').addEventListener('click', stopQrScanner);
+    $('manual-id-form').addEventListener('submit', e => {
+      e.preventDefault();
+      handleScannedCode($('manual-id-input').value);
+    });
+
+    $('tes-search').addEventListener('input', renderTesList);
+    const tsf = $('tes-filter-shift'); if (tsf) tsf.addEventListener('change', renderTesList);
+    $('tes-filter-status').addEventListener('change', renderTesList);
+
+    $('btn-back-from-grade').addEventListener('click', () => showView('tes'));
+    $('grade-subject-select').addEventListener('change', e => {
+      state.activeSubject = e.target.value;
+      renderGradingForm();
+    });
+    $('grade-direct-total').addEventListener('input', e => {
+      state.directTotal = e.target.value;
+      updateTotalDisplay();
+    });
+    $('btn-save-grade').addEventListener('click', () => saveCurrentGrade('FREE'));
+    $('btn-mark-proses').addEventListener('click', () => saveCurrentGrade('PROSES'));
+    $('btn-reset-perfect').addEventListener('click', () => {
+      const subj = currentSubjectForRole();
+      (RUBRICS[subj] || []).forEach(item => { state.draftScores[item.key] = item.max; });
+      state.directTotal = '';
+      $('grade-direct-total').value = '';
+      const container = $('grade-rubric-container');
+      (RUBRICS[subj] || []).forEach(item => {
+        const row = container.querySelector('[data-row-key="' + CSS.escape(item.key) + '"]');
+        if (row) {
+          row.classList.remove('deducted');
+          const lbl = row.querySelector('[data-val-for="' + CSS.escape(item.key) + '"]');
+          if (lbl) lbl.textContent = String(item.max);
+          const minusBtn = row.querySelector('.minus');
+          const plusBtn = row.querySelector('.plus');
+          if (minusBtn) minusBtn.disabled = false;
+          if (plusBtn) plusBtn.disabled = true;
+        }
+      });
+      updateTotalDisplay();
+      toast('Semua indikator direset ke nilai sempurna');
+    });
+    
+    $('btn-flush-queue').addEventListener('click', flushQueue);
+
+    $('hasil-search').addEventListener('input', renderHasilList);
+    $('hasil-subject-filter').addEventListener('change', renderHasilList);
+    $('btn-export-csv').addEventListener('click', exportHasilCsv);
+
+    $('monitor-search').addEventListener('input', renderRekap);
+    $('monitor-filter-gel').addEventListener('change', renderRekap);
+    $('monitor-filter-shift').addEventListener('change', renderRekap);
+    $('monitor-filter-lembaga').addEventListener('change', renderRekap);
+    const aEditSearch = $('admin-edit-search');
+    if (aEditSearch) aEditSearch.addEventListener('input', renderAdminEditNilai);
+    
+    const aLembSearch = $('admin-lembaga-search');
+    if (aLembSearch) aLembSearch.addEventListener('input', renderAdminLembaga);
+    const bSaveLemb = $('btn-save-lembaga');
+    if (bSaveLemb) bSaveLemb.addEventListener('click', saveLembagaEdit);
+    const bCloseLemb = $('btn-close-lembaga');
+    if (bCloseLemb) bCloseLemb.addEventListener('click', () => $('modal-edit-lembaga').classList.add('hidden'));
+    const bSaveWave = $('btn-save-active-wave');
+    if (bSaveWave) bSaveWave.addEventListener('click', saveActiveWaveSetting);
+
+    
+    const bScanLogin = $('btn-scan-qr-login');
+    if (bScanLogin) bScanLogin.addEventListener('click', startLoginQrScanner);
+    const bStopLogin = $('btn-stop-qr-login');
+    if (bStopLogin) bStopLogin.addEventListener('click', stopLoginQrScanner);
+    
+    const bRefAkun = $('btn-refresh-akun');
+    if (bRefAkun) bRefAkun.addEventListener('click', fetchAdminUsers);
+    const bCloseQr = $('btn-close-show-qr');
+    if (bCloseQr) bCloseQr.addEventListener('click', () => $('modal-show-qr').classList.add('hidden'));
+    const bGenTok = $('btn-gen-token');
+    if (bGenTok) bGenTok.addEventListener('click', () => {
+      $('edit-akun-pass').value = generateRandomToken(state.editingUsername);
+    });
+    const bSaveAkun = $('btn-save-akun');
+    if (bSaveAkun) bSaveAkun.addEventListener('click', saveAkunEdit);
+    const bCloseAkun = $('btn-close-akun');
+    if (bCloseAkun) bCloseAkun.addEventListener('click', () => $('modal-edit-akun').classList.add('hidden'));
+
+    const bSavePes = $('btn-save-peserta');
+    if (bSavePes) bSavePes.addEventListener('click', savePesertaEdit);
+    const bClosePes = $('btn-close-peserta');
+    if (bClosePes) bClosePes.addEventListener('click', () => $('modal-edit-peserta').classList.add('hidden'));
+
+    // PWA Imaginary History (tombol Kembali HP tidak langsung menutup aplikasi)
+    let lastBackPress = 0;
+    window.addEventListener('popstate', event => {
+      const openModal = document.querySelector('.modal-backdrop:not(.hidden)');
+      if (openModal) {
+        openModal.classList.add('hidden');
+        history.pushState({ view: state.currentView }, '', '#' + state.currentView);
+        return;
+      }
+      if (!state.session) return;
+      if (state.currentView === 'grade') {
+        showView('tes', true);
+        return;
+      }
+      const target = event.state && event.state.view;
+      if (target && target !== state.currentView) {
+        showView(target, true);
+        return;
+      }
+      if (state.currentView !== 'home') {
+        showView('home', true);
+        return;
+      }
+      const now = Date.now();
+      if (now - lastBackPress > 2000) {
+        lastBackPress = now;
+        history.pushState({ view: 'home' }, '', '#home');
+        toast('Tekan sekali lagi untuk keluar');
+      }
+    });
+
+    const aPesSearch = $('admin-peserta-search');
+    if (aPesSearch) aPesSearch.addEventListener('input', renderAdminPeserta);
+    
+
+  }
+
+  safeLoad();
+  seedDemoGradesIfEmpty();
+  renderQuickRoleChips();
+  bindEvents();
+  if (state.session) {
+    enterApp();
+  }
+  syncFromApi(true);
+
+  if ('serviceWorker' in navigator) {
+    window.addEventListener('load', () => {
+      navigator.serviceWorker.register('./sw.js').catch(() => {});
+    });
+  }
+

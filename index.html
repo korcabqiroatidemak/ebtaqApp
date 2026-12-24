@@ -1,0 +1,781 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+  <meta name="theme-color" content="#facc15">
+  <title>E-EBTAQ Penguji</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <script src="https://cdn.jsdelivr.net/npm/html5-qrcode@2.3.8/html5-qrcode.min.js"></script>
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" href="logo.png">
+  <link rel="apple-touch-icon" href="logo.png">
+  <link rel="stylesheet" href="css/style.css">
+</head>
+<body>
+
+<div class="app-shell">
+
+  <!-- ===================== LOGIN VIEW ===================== -->
+  <section id="view-login" class="login-wrap">
+    <div class="login-logo" style="padding:4px; overflow:hidden;"><img src="logo.png" alt="Logo EBTAQ" style="width:100%; height:100%; object-fit:contain; border-radius:50%;"></div>
+    <div style="text-align:center;">
+      <h1 style="font-size:22px; font-weight:800;">E-EBTAQ Penguji</h1>
+      <p style="color:var(--muted); font-size:13px; margin-top:4px;">Portal Penilaian &amp; Scan QR • Korcab Demak</p>
+    </div>
+
+    <div class="login-card">
+      <button type="button" id="btn-scan-qr-login" class="btn btn-gold" style="display:flex; align-items:center; justify-content:center; gap:9px; font-size:15px;">
+        <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+        Scan QR Login
+      </button>
+      <p style="font-size:11.5px; color:var(--muted); text-align:center; margin-top:8px; line-height:1.4;">
+        Arahkan kamera ke QR di stopmap penguji atau kartu Admin
+      </p>
+
+      <div id="login-qr-wrap" class="hidden" style="margin-top:12px;">
+        <div id="login-qr-reader" style="width:100%; border-radius:12px; overflow:hidden; background:#000;"></div>
+        <button type="button" id="btn-stop-qr-login" class="btn btn-dark btn-sm" style="width:100%; margin-top:8px;">Tutup Kamera QR</button>
+      </div>
+
+      <div style="display:flex; align-items:center; gap:10px; margin:16px 0 12px;">
+        <span style="flex:1; height:1px; background:var(--border);"></span>
+        <span style="font-size:11.5px; color:var(--muted); font-weight:600;">atau</span>
+        <span style="flex:1; height:1px; background:var(--border);"></span>
+      </div>
+
+      <form id="login-form">
+        <div class="field">
+          <label for="login-user">Username</label>
+          <input id="login-user" class="input" type="text" placeholder="Masukkan Username" autocomplete="username" required>
+        </div>
+        <div class="field">
+          <label for="login-pass">Kata Sandi / Token</label>
+          <input id="login-pass" class="input" type="password" placeholder="Masukkan Kata Sandi / Token" autocomplete="current-password" required>
+        </div>
+        <div id="login-error" class="hidden" style="color:#f87171; font-size:12.5px; margin-bottom:10px; font-weight:600;"></div>
+        <button type="submit" id="btn-login-manual" class="btn btn-dark" style="width:100%;">Masuk Manual</button>
+      </form>
+
+      <div style="margin-top:14px; padding-top:12px; border-top:1px solid var(--border); text-align:center;">
+        <div id="login-sync-status" style="font-size:12px; color:var(--muted); margin-bottom:8px;">Memeriksa koneksi ke server...</div>
+        <button type="button" id="btn-sync-login" class="btn btn-dark btn-sm">Sinkronkan Ulang</button>
+      </div>
+    </div>
+  </section>
+
+  <!-- ===================== APP CHROME (AFTER LOGIN) ===================== -->
+  <div id="app-chrome" class="hidden">
+
+    <!-- TOP BAR -->
+    <header class="topbar">
+      <div class="topbar-left">
+        <button type="button" id="btn-open-drawer" class="icon-btn-dark" aria-label="Menu">
+          <svg width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="3" y1="12" x2="21" y2="12"/><line x1="3" y1="18" x2="21" y2="18"/></svg>
+        </button>
+        <div class="brand-circle" style="padding:2px; overflow:hidden;"><img src="logo.png" alt="Logo EBTAQ" style="width:100%; height:100%; object-fit:contain; border-radius:50%;"></div>
+        <span id="topbar-title" class="topbar-title">EBTAQ</span>
+      </div>
+      <div class="topbar-right">
+        <button type="button" id="btn-sync-now" class="icon-btn-dark" title="Sinkronkan Data" aria-label="Sinkronkan">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round"><path d="M21 12a9 9 0 0 0-9-9 9.75 9.75 0 0 0-6.74 2.74L3 8"/><path d="M3 3v5h5"/><path d="M3 12a9 9 0 0 0 9 9 9.75 9.75 0 0 0 6.74-2.74L21 16"/><path d="M16 16h5v5"/></svg>
+        </button>
+      </div>
+    </header>
+
+    <!-- SIDE DRAWER -->
+    <div id="drawer-backdrop" class="drawer-backdrop"></div>
+    <aside id="side-drawer" class="drawer" aria-label="Navigasi samping">
+      <div class="drawer-header">
+        <div class="brand-circle" style="width:42px; height:42px; padding:2px; overflow:hidden;"><img src="logo.png" alt="Logo EBTAQ" style="width:100%; height:100%; object-fit:contain; border-radius:50%;"></div>
+        <div style="min-width:0;">
+          <div id="drawer-user-title" class="drawer-title">EBTAQ ADMIN</div>
+          <div id="drawer-user-role" class="drawer-sub">Penguji</div>
+        </div>
+      </div>
+      <nav class="drawer-nav">
+        <!-- MENU PENGUJI -->
+        <div id="nav-penguji-group">
+          <div class="drawer-section-label">Menu Penguji</div>
+          <button type="button" class="drawer-item" data-nav="home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            Home (Menu)
+          </button>
+          <button type="button" class="drawer-item" data-nav="scan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+            Scan QR Peserta
+          </button>
+          <button type="button" class="drawer-item" data-nav="tes">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Daftar Peserta
+          </button>
+          <button type="button" class="drawer-item" data-nav="hasil">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+            Hasil Ujian
+          </button>
+        </div>
+
+        <!-- MENU ADMIN -->
+        <div id="nav-admin-group" class="hidden">
+          <div class="drawer-section-label">Menu Admin</div>
+          <button type="button" class="drawer-item" data-nav="home">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 10.5 12 3l9 7.5V20a1 1 0 0 1-1 1h-5v-6H9v6H4a1 1 0 0 1-1-1z"/></svg>
+            Dashboard Admin
+          </button>
+          <button type="button" class="drawer-item" data-nav="rekap">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg>
+            Hasil Ujian / Monitoring
+          </button>
+          <button type="button" class="drawer-item" data-nav="admin-edit-nilai">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            Edit Nilai
+          </button>
+          <button type="button" class="drawer-item" data-nav="admin-lembaga">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1"/></svg>
+            Data Lembaga
+          </button>
+          <button type="button" class="drawer-item" data-nav="admin-peserta">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/><path d="M22 21v-2a4 4 0 0 0-3-3.87"/><path d="M16 3.13a4 4 0 0 1 0 7.75"/></svg>
+            Data Peserta
+          </button>
+          <button type="button" class="drawer-item" data-nav="admin-akun">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></svg>
+            Akun &amp; QR Login
+          </button>
+          <button type="button" class="drawer-item" data-nav="admin-pengaturan">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9c.26.604.852.997 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+            Pengaturan
+          </button>
+        </div>
+      </nav>
+      <div class="drawer-footer">
+        <button type="button" class="drawer-item" id="btn-drawer-logout" style="color:#f87171;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+          LOGOUT
+        </button>
+      </div>
+    </aside>
+
+    <!-- MAIN VIEWS -->
+    <main class="main">
+
+      <!-- VIEW: HOME -->
+      <section id="view-home">
+        <div class="row-between" style="margin-bottom:4px;">
+          <h2 class="home-heading" style="margin:0;">MENU</h2>
+          <span id="home-mode-badge" class="badge badge-gold">Mode Demo</span>
+        </div>
+        <p id="home-subtitle" style="font-size:12.5px; color:var(--muted); margin-bottom:22px;">Penguji: -</p>
+
+        <div id="home-admin-grid" class="admin-menu-grid hidden">
+          <button type="button" class="admin-menu-card" data-nav="rekap">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 3v18h18"/><path d="M7 16v-5M12 16V8M17 16v-3"/></svg></div>
+            <div class="admin-menu-title">Hasil Ujian &amp; Monitoring</div>
+            <div class="admin-menu-desc">Pantau antrean dan status nilai 8 mata uji secara langsung.</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-edit-nilai">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
+            <div class="admin-menu-title">Edit Nilai</div>
+            <div class="admin-menu-desc">Koreksi nilai peserta per mata uji (menu contoh / sementara).</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-lembaga">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg></div>
+            <div class="admin-menu-title">Data Lembaga</div>
+            <div class="admin-menu-desc">Daftar TPQ / lembaga asal peserta (menu contoh / sementara).</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-peserta">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
+            <div class="admin-menu-title">Data Peserta</div>
+            <div class="admin-menu-desc">Lihat seluruh biodata peserta ujian (menu contoh / sementara).</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-akun">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><rect x="3" y="4" width="18" height="16" rx="2"/><circle cx="9" cy="10" r="2"/><path d="M15 8h2M15 12h2M7 16h10"/></svg></div>
+            <div class="admin-menu-title">Akun &amp; QR Login</div>
+            <div class="admin-menu-desc">Lihat, ubah sandi/token penguji, dan tampilkan QR langsung di HP.</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-pengaturan">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4"/></svg></div>
+            <div class="admin-menu-title">Pengaturan</div>
+            <div class="admin-menu-desc">Koneksi API spreadsheet &amp; pengaturan dasar aplikasi.</div>
+          </button>
+        </div>
+        <div id="home-penguji-grid" class="home-grid">
+          <button type="button" class="circle-menu-btn" data-nav="tes">
+            <div class="circle-menu-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
+            </div>
+            <span class="circle-menu-label">Data Peserta</span>
+          </button>
+
+          <button type="button" class="circle-menu-btn" data-nav="hasil">
+            <div class="circle-menu-icon">
+              <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 5H7a2 2 0 0 0-2 2v12a2 2 0 0 0 2 2h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2h-2"/><rect x="9" y="3" width="6" height="4" rx="1"/><path d="m9 14 2 2 4-4"/></svg>
+            </div>
+            <span class="circle-menu-label">Hasil</span>
+          </button>
+        </div>
+
+        <div class="stat-grid">
+          <div class="stat-box">
+            <div class="stat-label">Sudah Diuji</div>
+            <div id="stat-graded" class="stat-value">0</div>
+          </div>
+          <div class="stat-box">
+            <div class="stat-label">Total Peserta</div>
+            <div id="stat-total" class="stat-value" style="color:var(--text);">0</div>
+          </div>
+        </div>
+
+        <div class="card">
+          <div class="row-between">
+            <div>
+              <div style="font-size:13px; font-weight:700;">Rata-rata Nilai Mapel</div>
+              <div id="home-avg-sub" style="font-size:12px; color:var(--muted); margin-top:2px;">Skala maksimal 9.0</div>
+            </div>
+            <div id="stat-avg" style="font-size:24px; font-weight:800; color:var(--gold);">-</div>
+          </div>
+        </div>
+
+        <div id="offline-queue-card" class="card hidden" style="border-color:rgba(245,158,11,0.5);">
+          <div class="row-between">
+            <div>
+              <div style="font-size:13px; font-weight:700; color:#fde68a;">Antrean Offline</div>
+              <div id="offline-queue-text" style="font-size:12px; color:var(--muted);">0 nilai menunggu sinkronisasi</div>
+            </div>
+            <button type="button" id="btn-flush-queue" class="btn btn-gold btn-sm">Kirim Sekarang</button>
+          </div>
+        </div>
+
+        <button type="button" class="btn btn-gold" data-nav="scan" style="margin-top:6px;">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+          Buka Scanner QR Peserta
+        </button>
+      </section>
+
+      <!-- VIEW: SCAN QR -->
+      <section id="view-scan" class="hidden">
+        <div class="row-between" style="margin-bottom:12px;">
+          <h2 style="font-size:18px; font-weight:800;">Scan QR Code Peserta</h2>
+          <span id="scan-subject-badge" class="badge badge-gold">Fashohah</span>
+        </div>
+
+        <div class="qr-box">
+          <div id="qr-reader"></div>
+          <div id="qr-placeholder" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; background:rgba(0,0,0,0.75);">
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.8" style="margin-bottom:10px;"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+            <div id="qr-status-text" style="font-size:13px; color:var(--text); font-weight:600;">Siap memindai kartu QR peserta</div>
+            <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Gunakan HTTPS di GitHub Pages agar izin kamera belakang aktif penuh.</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px; margin-bottom:14px;">
+          <button type="button" id="btn-start-scan" class="btn btn-gold">Mulai Kamera</button>
+          <button type="button" id="btn-stop-scan" class="btn btn-dark" disabled>Hentikan Kamera</button>
+        </div>
+
+        <div class="card">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Cari Manual via ID Peserta</div>
+          <form id="manual-id-form" style="display:flex; gap:8px;">
+            <input id="manual-id-input" class="input" type="text" placeholder="REG-261202-BLDY" style="flex:1;">
+            <button type="submit" class="btn btn-gold btn-sm">Cari</button>
+          </form>
+        </div>
+
+        <div class="card">
+          <div style="font-size:12px; font-weight:700; color:var(--muted); text-transform:uppercase; margin-bottom:8px;">Simulasi Scan QR (Uji Coba)</div>
+          <div id="sim-qr-list" class="quick-roles" style="margin-top:0;"></div>
+        </div>
+      </section>
+
+      <!-- VIEW: TES (DAFTAR PESERTA) -->
+      <section id="view-tes" class="hidden">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 style="font-size:18px; font-weight:800;">Daftar Peserta</h2>
+          <span id="tes-count-badge" class="badge badge-muted">0 peserta</span>
+        </div>
+
+        <div class="field" style="margin-bottom:8px;">
+          <input id="tes-search" class="input" type="search" placeholder="Cari nama atau ID peserta...">
+        </div>
+        <div class="filter-row">
+          <select id="tes-filter-shift" class="select">
+            <option value="">Semua Shift</option>
+          </select>
+          <select id="tes-filter-status" class="select">
+            <option value="all">Semua Status</option>
+            <option value="ungraded">Belum Diuji</option>
+            <option value="graded">Sudah Diuji</option>
+          </select>
+        </div>
+
+        <div id="tes-list"></div>
+      </section>
+
+      <!-- VIEW: FORM PENILAIAN (2 PANEL: KIRI IDENTITAS, KANAN PENGURANGAN NILAI) -->
+      <section id="view-grade" class="hidden">
+        <div class="row-between" style="margin-bottom:12px;">
+          <button type="button" id="btn-back-from-grade" class="btn btn-dark btn-sm">← Kembali</button>
+          <span id="grade-subject-badge" class="badge badge-gold">Fashohah</span>
+        </div>
+
+        <div class="grade-layout">
+          <!-- PANEL KIRI: IDENTITAS, FOTO & BERITA ACARA -->
+          <div class="grade-left-panel">
+            <div class="card" id="grade-student-card"></div>
+
+            <div id="grade-admin-picker" class="card hidden">
+              <div class="field" style="margin-bottom:0;">
+                <label for="grade-subject-select">Pilih Mata Uji (Mode Admin)</label>
+                <select id="grade-subject-select" class="select"></select>
+              </div>
+            </div>
+          </div>
+
+          <!-- PANEL KANAN: PENILAIAN (DEFAULT SEMPURNA, KURANGI DENGAN −) -->
+          <div class="grade-right-panel">
+            <div class="card" style="padding:10px 12px; display:flex; justify-content:space-between; align-items:center; gap:8px; flex-wrap:wrap;">
+              <span style="font-size:12px; color:var(--muted);">Setiap indikator dimulai dari <b style="color:var(--gold);">nilai sempurna</b>. Tekan <b>−</b> untuk mengurangi.</span>
+              <button type="button" id="btn-reset-perfect" class="btn btn-dark btn-sm">Reset Sempurna</button>
+            </div>
+
+            <div id="grade-rubric-container"></div>
+
+            <div class="card" id="grade-ssp-direct-box">
+              <div class="field" style="margin-bottom:0;">
+                <label for="grade-direct-total">Atau Input Total Nilai Langsung (Opsional)</label>
+                <input id="grade-direct-total" class="input" type="number" step="0.25" min="0" max="9" placeholder="Contoh: 8.5">
+              </div>
+            </div>
+
+            <div class="total-sticky">
+              <div>
+                <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Total Nilai</div>
+                <div id="grade-total-display" style="font-size:30px; font-weight:800; color:var(--gold); line-height:1.1;">9.00</div>
+              </div>
+              <div style="text-align:right;">
+                <label for="grade-status-select" style="display:block; font-size:10.5px; color:var(--muted); font-weight:700; margin-bottom:4px;">STATUS UJIAN</label>
+                <select id="grade-status-select" class="select" style="padding:7px 10px; font-size:12.5px; font-weight:700;">
+                  <option value="PROSES">⏳ Sedang Ujian</option>
+                  <option value="FREE">✓ Selesai Ujian</option>
+                  <option value="ULANG">↻ Ulang</option>
+                </select>
+              </div>
+            </div>
+
+            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
+              <button type="button" id="btn-mark-proses" class="btn btn-dark">⏳ Simpan (Sedang Ujian)</button>
+              <button type="button" id="btn-save-grade" class="btn btn-gold">✓ Selesai &amp; Simpan</button>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: HASIL UJIAN -->
+      <section id="view-hasil" class="hidden">
+        <div class="row-between" style="margin-bottom:10px;">
+          <h2 style="font-size:18px; font-weight:800;">Hasil Ujian</h2>
+          <button type="button" id="btn-export-csv" class="btn btn-dark btn-sm">Export CSV</button>
+        </div>
+
+        <div class="field" style="margin-bottom:8px;">
+          <input id="hasil-search" class="input" type="search" placeholder="Cari nama atau ID peserta...">
+        </div>
+        <div id="hasil-subject-filter-wrap" class="field hidden" style="margin-bottom:10px;">
+          <select id="hasil-subject-filter" class="select"></select>
+        </div>
+
+        <div id="hasil-list"></div>
+      </section>
+
+      <!-- VIEW: REKAP & MONITORING ANTREAN (KHUSUS ADMIN) -->
+      <section id="view-rekap" class="hidden">
+        <div class="row-between" style="margin-bottom:10px; flex-wrap:wrap;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Monitoring Antrean &amp; Hasil Ujian</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Pantau posisi peserta di tiap ruang ujian secara real-time (klik sel untuk ubah status/nilai)</div>
+          </div>
+          <span class="badge badge-gold">Admin View</span>
+        </div>
+
+        <div class="card" style="border-color:rgba(250,204,21,0.4);">
+          <div class="row-between" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:13px; font-weight:700; color:var(--gold);">Gelombang Aktif Hari Ini (Kunci Jadwal Penguji)</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Penguji hanya bisa melihat &amp; menguji peserta pada gelombang yang dipilih.</div>
+            </div>
+            <select id="admin-active-wave-select" class="select" style="width:auto; min-width:170px; font-weight:700;"></select>
+          </div>
+        </div>
+
+        <div id="rekap-cards" class="stat-grid"></div>
+
+        <div class="card">
+          <div class="field" style="margin-bottom:8px;">
+            <input id="monitor-search" class="input" type="search" placeholder="Cari nama peserta, ID, atau lembaga...">
+          </div>
+          <div class="filter-row-3">
+            <select id="monitor-filter-gel" class="select">
+              <option value="">Semua Gelombang</option>
+            </select>
+            <select id="monitor-filter-shift" class="select">
+              <option value="">Semua Shift</option>
+            </select>
+            <select id="monitor-filter-lembaga" class="select">
+              <option value="">Semua Lembaga</option>
+            </select>
+          </div>
+          <div class="matrix-legend">
+            <span><b style="color:#facc15;">⏳ Kuning</b> = Sedang Ujian</span>
+            <span><b style="color:#4ade80;">✓ Hijau</b> = Selesai &amp; Lulus (≥ 6.0)</span>
+            <span><b style="color:#f87171;">✕ Merah</b> = Selesai &amp; TL (&lt; 6.0)</span>
+            <span><b style="color:#71717a;">–</b> = Belum Ujian</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:42px; text-align:center;">No</th>
+                  <th>Nama Lengkap</th>
+                  <th style="text-align:center;">N. FSH</th>
+                  <th style="text-align:center;">N. TRL</th>
+                  <th style="text-align:center;">N. GRB</th>
+                  <th style="text-align:center;">N. TJW</th>
+                  <th style="text-align:center;">N. DDH</th>
+                  <th style="text-align:center;">N. SSP</th>
+                  <th style="text-align:center;">N. SLT</th>
+                  <th style="text-align:center;">N. WDL</th>
+                  <th style="text-align:center;">L / TL</th>
+                </tr>
+              </thead>
+              <tbody id="monitor-matrix-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card">
+          <div style="font-size:13px; font-weight:700; margin-bottom:10px;">Ringkasan per Mata Uji</div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mata Uji</th>
+                  <th>Sedang Ujian</th>
+                  <th>Selesai (✓)</th>
+                  <th>Rata-rata</th>
+                  <th>Tertinggi</th>
+                </tr>
+              </thead>
+              <tbody id="rekap-table-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- VIEW: ADMIN - EDIT NILAI (PLACEHOLDER) -->
+      <section id="view-admin-edit-nilai" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Edit Nilai Peserta</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tampilan sementara untuk koreksi nilai peserta per mata uji.</div>
+          </div>
+          <span class="placeholder-note">Menu Contoh</span>
+        </div>
+        <div class="card">
+          <div class="field" style="margin-bottom:10px;">
+            <input id="admin-edit-search" class="input" type="search" placeholder="Cari nama atau ID peserta...">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>ID</th>
+                  <th>Nama Lengkap</th>
+                  <th>Lembaga</th>
+                  <th>Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-edit-nilai-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ADMIN - DATA LEMBAGA -->
+      <section id="view-admin-lembaga" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Data Lembaga</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Baca &amp; edit langsung sheet <b>LEMBAGA</b> (TPQ, Kepala, WA, Gelombang, Shift).</div>
+          </div>
+          <span id="admin-lembaga-count" class="badge badge-gold">0 lembaga</span>
+        </div>
+        <div class="card">
+          <div class="field" style="margin-bottom:10px;">
+            <input id="admin-lembaga-search" class="input" type="search" placeholder="Cari TPQID, Korcam, nama TPQ, atau kepala...">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>TPQID</th>
+                  <th>KORCAM</th>
+                  <th>Nama TPQ</th>
+                  <th>Kepala Lembaga</th>
+                  <th>HP/WA</th>
+                  <th>GEL</th>
+                  <th>SHIFT</th>
+                  <th style="text-align:center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-lembaga-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ADMIN - DATA PESERTA (PLACEHOLDER) -->
+      <section id="view-admin-peserta" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Data Peserta</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tampilan sementara daftar seluruh peserta ujian.</div>
+          </div>
+          <span class="placeholder-note">Menu Contoh</span>
+        </div>
+        <div class="card">
+          <div class="field" style="margin-bottom:10px;">
+            <input id="admin-peserta-search" class="input" type="search" placeholder="Cari nama, ID, atau lembaga...">
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:44px; text-align:center;">No</th>
+                  <th>ID Peserta</th>
+                  <th>Nama Lengkap</th>
+                  <th>L/P</th>
+                  <th>Lembaga</th>
+                  <th>Gelombang / Shift</th>
+                  <th>Berita Acara</th>
+                  <th style="text-align:center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-peserta-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+
+      <!-- VIEW: ADMIN - AKUN & QR LOGIN PENGUJI -->
+      <section id="view-admin-akun" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Akun &amp; QR Login Penguji</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Kelola sandi/token dari sheet <b>USER MANAGER</b> dan tampilkan QR langsung untuk discan penguji.</div>
+          </div>
+          <button type="button" id="btn-refresh-akun" class="btn btn-dark btn-sm">Muat Ulang Akun</button>
+        </div>
+        <div class="card">
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Username</th>
+                  <th>Nama</th>
+                  <th>Level</th>
+                  <th>Sandi / Token QR</th>
+                  <th style="text-align:center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-akun-body"></tbody>
+            </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ADMIN - PENGATURAN (READ-ONLY) -->
+      <section id="view-admin-pengaturan" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Pengaturan Admin</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Sumber data terkunci di konfigurasi kode (tidak dapat diubah lewat web).</div>
+          </div>
+          <span class="placeholder-note">Terkunci</span>
+        </div>
+        <div class="card">
+          <div style="font-size:13px; font-weight:800; margin-bottom:6px;">File Spreadsheet (Read-Only)</div>
+          <div style="font-size:12px; color:var(--muted); word-break:break-all; padding:9px 11px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
+            https://docs.google.com/spreadsheets/d/1uxXlre2hVrflXr5rzHYif4yKZSGyN33RYDFs9QsbX4s/edit?gid=281087932#gid=281087932
+          </div>
+          <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Endpoint Apps Script (/exec) (Read-Only)</div>
+          <div style="font-size:12px; color:var(--muted); word-break:break-all; padding:9px 11px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
+            https://script.google.com/macros/s/AKfycbwzWcqXQarKQMbr7UXorddIQoDXDKF3kiWbKroNqzBFBn2sLv0eU40C-GHxEVQwHxyO/exec
+          </div>
+          <button type="button" id="btn-admin-sync-now" class="btn btn-gold btn-sm">Sinkronkan Data Sekarang</button>
+        </div>
+        <div class="card" style="border-color:rgba(250,204,21,0.45);">
+          <div class="row-between" style="flex-wrap:wrap; gap:10px;">
+            <div>
+              <div style="font-size:13px; font-weight:800; color:var(--gold);">Pengaturan Gelombang Aktif</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Penguji hanya dapat melihat &amp; menguji peserta pada gelombang yang sedang aktif ini.</div>
+            </div>
+            <div style="display:flex; gap:8px; align-items:center; flex-wrap:wrap;">
+              <select id="admin-wave-select" class="select" style="width:auto; min-width:170px; font-weight:700;"></select>
+              <button type="button" id="btn-save-active-wave" class="btn btn-gold btn-sm">Simpan Gelombang</button>
+            </div>
+          </div>
+        </div>
+        <div class="card">
+          <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Status Sinkronisasi</div>
+          <div id="admin-settings-summary" style="font-size:12.5px; color:var(--muted); line-height:1.5;">-</div>
+        </div>
+      </section>
+
+    </main>
+
+    <!-- BOTTOM NAV BAR -->
+    <nav class="bottom-nav" aria-label="Navigasi bawah">
+      <button type="button" class="nav-item" data-nav="scan">
+        <span class="nav-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"/><circle cx="12" cy="13" r="4"/></svg>
+        </span>
+        <span>Scan QR</span>
+      </button>
+
+      <button type="button" class="nav-item active" data-nav="home">
+        <span class="nav-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="currentColor"><path d="M12 3.2 3 10.6V20a1 1 0 0 0 1 1h5.5v-6h5v6H20a1 1 0 0 0 1-1v-9.4L12 3.2z"/></svg>
+        </span>
+        <span>Home</span>
+      </button>
+
+      <button type="button" class="nav-item" id="btn-nav-logout">
+        <span class="nav-pill">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"/><polyline points="16 17 21 12 16 7"/><line x1="21" y1="12" x2="9" y2="12"/></svg>
+        </span>
+        <span>Logout</span>
+      </button>
+    </nav>
+
+  </div>
+
+  <!-- MODAL KONFIRMASI LOGOUT -->
+  <div id="modal-logout" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Keluar dari Akun?</div>
+      <p style="font-size:13px; color:var(--muted); margin-bottom:16px;">Sesi penguji akan diakhiri dan Anda kembali ke halaman login.</p>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-confirm-logout" class="btn btn-danger" style="flex:1;">Ya, Keluar</button>
+        <button type="button" id="btn-cancel-logout" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- TOAST -->
+  <div id="toast" class="toast"></div>
+
+</div>
+
+  <script src="js/config.js"></script>
+  <script src="js/scanner.js"></script>
+  <script src="js/admin.js"></script>
+  <script src="js/app.js"></script>
+
+  <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
+  <div id="modal-edit-lembaga" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-title">Edit Data Lembaga</div>
+      <div id="edit-lemb-id-label" style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:12px;"></div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-lemb-korcam">Korcam</label><input id="edit-lemb-korcam" class="input" type="text"></div>
+        <div class="field"><label for="edit-lemb-nama">Nama TPQ</label><input id="edit-lemb-nama" class="input" type="text"></div>
+      </div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-lemb-kepala">Kepala Lembaga</label><input id="edit-lemb-kepala" class="input" type="text"></div>
+        <div class="field"><label for="edit-lemb-hp">HP / WA</label><input id="edit-lemb-hp" class="input" type="text"></div>
+      </div>
+      <div class="field"><label for="edit-lemb-alamat">Alamat</label><input id="edit-lemb-alamat" class="input" type="text"></div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-lemb-gel">Gelombang (GEL)</label><input id="edit-lemb-gel" class="input" type="text" placeholder="Contoh: Gelombang 1"></div>
+        <div class="field"><label for="edit-lemb-shift">Shift</label><input id="edit-lemb-shift" class="input" type="text" placeholder="Contoh: Shift I"></div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" id="btn-save-lembaga" class="btn btn-gold" style="flex:1;">Simpan ke Spreadsheet</button>
+        <button type="button" id="btn-close-lembaga" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL ADMIN: EDIT IDENTITAS PESERTA (BIO) -->
+  <div id="modal-edit-peserta" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:460px;">
+      <div class="modal-title">Edit Identitas Peserta</div>
+      <div id="edit-pes-id-label" style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:12px;"></div>
+      <div class="field"><label for="edit-pes-nama">Nama Lengkap</label><input id="edit-pes-nama" class="input" type="text"></div>
+      <div class="filter-row">
+        <div class="field">
+          <label for="edit-pes-lp">L / P</label>
+          <select id="edit-pes-lp" class="select">
+            <option value="Laki-laki">Laki-laki</option>
+            <option value="Perempuan">Perempuan</option>
+          </select>
+        </div>
+        <div class="field"><label for="edit-pes-lembaga">Asal Lembaga</label><input id="edit-pes-lembaga" class="input" type="text"></div>
+      </div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-pes-gel">Gelombang</label><input id="edit-pes-gel" class="input" type="text" placeholder="Gelombang 1"></div>
+        <div class="field"><label for="edit-pes-shift">Shift</label><input id="edit-pes-shift" class="input" type="text" placeholder="Shift I"></div>
+      </div>
+      <div class="field">
+        <label for="edit-pes-ba">Berita Acara / Kondisi Khusus</label>
+        <textarea id="edit-pes-ba" class="input" rows="2" placeholder="Contoh: Sedang sakit / cadel ringan"></textarea>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" id="btn-save-peserta" class="btn btn-gold" style="flex:1;">Simpan ke Spreadsheet</button>
+        <button type="button" id="btn-close-peserta" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+
+  <!-- MODAL ADMIN: TAMPILKAN QR LOGIN -->
+  <div id="modal-show-qr" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:340px; text-align:center;">
+      <div class="modal-title" id="show-qr-title">QR Login Penguji</div>
+      <div id="show-qr-sub" style="font-size:12px; color:var(--muted); margin-bottom:14px;">Arahkan kamera Scan QR Login ke kode ini</div>
+      <div style="background:#ffffff; padding:16px; border-radius:14px; display:inline-flex; align-items:center; justify-content:center; margin:0 auto 12px;">
+        <div id="show-qr-box"></div>
+      </div>
+      <div id="show-qr-token" style="font-size:11.5px; color:var(--gold); font-weight:700; word-break:break-all; margin-bottom:14px;"></div>
+      <button type="button" id="btn-close-show-qr" class="btn btn-gold" style="width:100%;">Tutup QR</button>
+    </div>
+  </div>
+
+  <!-- MODAL ADMIN: EDIT AKUN & SANDI/TOKEN -->
+  <div id="modal-edit-akun" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:420px;">
+      <div class="modal-title">Edit Akun Penguji</div>
+      <div id="edit-akun-user-label" style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:12px;"></div>
+      <div class="field"><label for="edit-akun-nama">Nama Tampilan</label><input id="edit-akun-nama" class="input" type="text"></div>
+      <div class="field"><label for="edit-akun-level">Level / Mata Uji</label><input id="edit-akun-level" class="input" type="text" placeholder="ADMIN / Fashohah / Tartil / ..."></div>
+      <div class="field">
+        <label for="edit-akun-pass">Kata Sandi / Token QR</label>
+        <div style="display:flex; gap:8px;">
+          <input id="edit-akun-pass" class="input" type="text" placeholder="Token acak untuk QR Login" style="flex:1;">
+          <button type="button" id="btn-gen-token" class="btn btn-dark btn-sm" style="white-space:nowrap;">Acak Token</button>
+        </div>
+      </div>
+      <div style="display:flex; gap:8px; margin-top:14px;">
+        <button type="button" id="btn-save-akun" class="btn btn-gold" style="flex:1;">Simpan ke Spreadsheet</button>
+        <button type="button" id="btn-close-akun" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+</body>
+</html>

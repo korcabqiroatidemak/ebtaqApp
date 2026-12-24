@@ -1,0 +1,24 @@
+{
+  "name": "E-EBTAQ Penguji — Korcab Demak",
+  "short_name": "E-EBTAQ",
+  "description": "Aplikasi web penguji, scan QR, dan admin E-EBTAQ Korcab Demak.",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "orientation": "any",
+  "background_color": "#121214",
+  "theme_color": "#facc15",
+  "icons": [
+    {
+      "src": "logo.png",
+      "sizes": "192x192",
+      "type": "image/png",
+      "purpose": "any maskable"
+    },
+    {
+      "src": "logo.png",
+      "sizes": "512x512",
+      "type": "image/png",
+      "purpose": "any maskable"
+    }
+  ]
+}

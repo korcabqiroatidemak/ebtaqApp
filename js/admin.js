@@ -1,0 +1,518 @@
+/* E-EBTAQ Penguji - Modul Monitoring & Rekap Khusus Admin */
+'use strict';
+
+  // ==================== REKAP & MONITORING MATRIX (ADMIN) ====================
+  function populateMonitorFilters() {
+    const fill = (id, label, items) => {
+      const el = $(id);
+      const prev = el.value;
+      el.innerHTML = `<option value="">${label}</option>` + items.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
+      if (items.includes(prev)) el.value = prev;
+    };
+    fill('monitor-filter-gel', 'Semua Gelombang', Array.from(new Set(state.participants.map(p => p.gelombang).filter(Boolean))).sort());
+    fill('monitor-filter-shift', 'Semua Shift', Array.from(new Set(state.participants.map(p => p.shift).filter(Boolean))).sort());
+    fill('monitor-filter-lembaga', 'Semua Lembaga', Array.from(new Set(state.participants.map(p => p.lembaga).filter(Boolean))).sort());
+  }
+
+  function renderRekap() {
+    populateMonitorFilters();
+    const PASS_MIN = 6.0;
+    const cols = ['Fashohah', 'Tartil', 'Gharib', 'Tajwid', 'DDH', 'SSP', 'Sholat', 'Wudhu'];
+
+    let totalProses = 0;
+    let totalFree = 0;
+    let totalEntries = 0;
+
+    const tbody = $('rekap-table-body');
+    tbody.innerHTML = SUBJECT_NAMES.map(s => {
+      const vals = Object.values(state.grades[s] || {});
+      const prosesCount = vals.filter(v => v.status !== 'FREE').length;
+      const freeVals = vals.filter(v => v.status === 'FREE');
+      const sum = freeVals.reduce((a, b) => a + (Number(b.total) || 0), 0);
+      const avg = freeVals.length ? (sum / freeVals.length).toFixed(2) : '-';
+      const max = freeVals.length ? Math.max(...freeVals.map(v => Number(v.total) || 0)).toFixed(2) : '-';
+      totalProses += prosesCount;
+      totalFree += freeVals.length;
+      totalEntries += vals.length;
+      return `<tr>
+        <td><b>${esc(s)}</b></td>
+        <td style="color:${prosesCount ? '#facc15' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
+        <td style="color:#4ade80; font-weight:700;">${freeVals.length}</td>
+        <td style="color:var(--gold); font-weight:700;">${avg}</td>
+        <td>${max}</td>
+      </tr>`;
+    }).join('');
+
+    /* Gelombang aktif dikelola dari menu Pengaturan Admin */
+
+    $('rekap-cards').innerHTML = `
+      <div class="stat-box">
+        <div class="stat-label">Sedang Ujian (⏳)</div>
+        <div class="stat-value" style="color:#facc15;">${totalProses}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Selesai (✓)</div>
+        <div class="stat-value" style="color:#4ade80;">${totalFree}</div>
+      </div>
+    `;
+
+    // Matrix filter
+    const q = ($('monitor-search').value || '').trim().toLowerCase();
+    const fGel = $('monitor-filter-gel').value;
+    const fShift = $('monitor-filter-shift').value;
+    const fLembaga = $('monitor-filter-lembaga').value;
+
+    const rows = state.participants.filter(p => {
+      const mQ = !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q);
+      return mQ && (!fGel || p.gelombang === fGel) && (!fShift || p.shift === fShift) && (!fLembaga || p.lembaga === fLembaga);
+    });
+
+    const mBody = $('monitor-matrix-body');
+    if (rows.length === 0) {
+      mBody.innerHTML = '<tr><td colspan="11" style="text-align:center; padding:24px; color:var(--muted);">Tidak ada peserta sesuai filter.</td></tr>';
+      return;
+    }
+
+    mBody.innerHTML = rows.map((p, idx) => {
+      let allFree = true;
+      let anyFail = false;
+      let anyProses = false;
+
+      const cellsHtml = cols.map(subj => {
+        const g = getGrade(subj, p.id);
+        if (!g) {
+          allFree = false;
+          return `<td class="matrix-cell st-empty" data-id="${esc(p.id)}" data-subj="${subj}" title="Belum diuji — klik untuk input">–</td>`;
+        }
+        const score = Number(g.total) || 0;
+        if (g.status !== 'FREE') {
+          allFree = false;
+          anyProses = true;
+          return `<td class="matrix-cell st-proses" data-id="${esc(p.id)}" data-subj="${subj}" title="Sedang ujian ${subj}">⏳ ${score.toFixed(2)}</td>`;
+        }
+        if (score < PASS_MIN) {
+          anyFail = true;
+          return `<td class="matrix-cell st-fail" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — di bawah KKM 6.0">✕ ${score.toFixed(2)}</td>`;
+        }
+        return `<td class="matrix-cell st-pass" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — Lulus">✓ ${score.toFixed(2)}</td>`;
+      }).join('');
+
+      let statusCell = '<td class="matrix-cell st-empty">–</td>';
+      if (anyProses) statusCell = '<td class="matrix-cell st-proses">⏳ Ujian</td>';
+      else if (allFree && anyFail) statusCell = '<td class="matrix-cell st-fail">✕ TL</td>';
+      else if (allFree) statusCell = '<td class="matrix-cell st-pass">✓ L</td>';
+
+      return `<tr>
+        <td style="text-align:center; color:var(--muted);">${idx + 1}</td>
+        <td>
+          <div style="font-weight:700;">${esc(p.nama)}</div>
+          <div style="font-size:10.5px; color:var(--muted);">${esc(p.gelombang)} • ${esc(p.shift)}</div>
+        </td>
+        ${cellsHtml}
+        ${statusCell}
+      </tr>`;
+    }).join('');
+
+    mBody.querySelectorAll('.matrix-cell[data-id]').forEach(td => {
+      td.addEventListener('click', () => {
+        if (state.session.level === 'ADMIN') state.activeSubject = td.dataset.subj;
+        openGrading(td.dataset.id);
+      });
+    });
+  }
+
+
+
+  function renderAdminEditNilai() {
+    const body = $('admin-edit-nilai-body');
+    if (!body) return;
+    const q = ($('admin-edit-search')?.value || '').trim().toLowerCase();
+    const list = state.participants.filter(p =>
+      !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q)
+    );
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Peserta tidak ditemukan.</td></tr>';
+      return;
+    }
+    body.innerHTML = list.map(p => `<tr>
+      <td style="font-size:12px; color:var(--gold); font-weight:700;">${esc(p.id)}</td>
+      <td style="font-weight:700;">${esc(p.nama)}</td>
+      <td style="font-size:12px; color:var(--muted);">${esc(p.lembaga)}</td>
+      <td><button type="button" class="btn btn-gold btn-sm" data-admin-grade="${esc(p.id)}">Buka Nilai</button></td>
+    </tr>`).join('');
+    body.querySelectorAll('[data-admin-grade]').forEach(btn => {
+      btn.addEventListener('click', () => openGrading(btn.dataset.adminGrade));
+    });
+  }
+
+  function renderAdminLembaga() {
+    const body = $('admin-lembaga-body');
+    const countEl = $('admin-lembaga-count');
+    if (!body) return;
+    const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
+    const q = ($('admin-lembaga-search')?.value || '').trim().toLowerCase();
+    const rows = listAll.filter(l =>
+      !q ||
+      String(l.tpqId || '').toLowerCase().includes(q) ||
+      String(l.korcam || '').toLowerCase().includes(q) ||
+      String(l.namaTpq || '').toLowerCase().includes(q) ||
+      String(l.kepala || '').toLowerCase().includes(q)
+    );
+    if (countEl) countEl.textContent = rows.length + ' lembaga';
+    if (!rows.length) {
+      body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--muted);">Belum ada data lembaga. Pastikan api-penguji.gs versi terbaru sudah di-deploy lalu klik Sinkronkan.</td></tr>';
+      return;
+    }
+    body.innerHTML = rows.map(l => `<tr>
+      <td style="font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${esc(l.tpqId)}</td>
+      <td style="font-size:12px;">${esc(l.korcam)}</td>
+      <td style="font-weight:700;">${esc(l.namaTpq)}</td>
+      <td style="font-size:12px;">${esc(l.kepala)}</td>
+      <td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>
+      <td style="font-size:12px; white-space:nowrap;">${esc(l.gel || '–')}</td>
+      <td style="font-size:12px; white-space:nowrap;">${esc(l.shift || '–')}</td>
+      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
+    </tr>`).join('');
+    body.querySelectorAll('[data-edit-lemb]').forEach(btn => {
+      btn.addEventListener('click', () => openEditLembagaModal(btn.dataset.editLemb));
+    });
+  }
+
+  function openEditLembagaModal(tpqId) {
+    const l = (state.lembagaList || []).find(x => x.tpqId === tpqId);
+    if (!l) return;
+    state.editingTpqId = tpqId;
+    $('edit-lemb-id-label').textContent = 'TPQID: ' + l.tpqId;
+    $('edit-lemb-korcam').value = l.korcam || '';
+    $('edit-lemb-nama').value = l.namaTpq || '';
+    $('edit-lemb-kepala').value = l.kepala || '';
+    $('edit-lemb-hp').value = l.hp || '';
+    $('edit-lemb-alamat').value = l.alamat || '';
+    $('edit-lemb-gel').value = l.gel || '';
+    $('edit-lemb-shift').value = l.shift || '';
+    $('modal-edit-lembaga').classList.remove('hidden');
+  }
+
+  async function saveLembagaEdit() {
+    const tpqId = state.editingTpqId;
+    if (!tpqId) return;
+    const payload = {
+      action: 'saveLembaga',
+      tpqId: tpqId,
+      korcam: $('edit-lemb-korcam').value.trim(),
+      namaTpq: $('edit-lemb-nama').value.trim(),
+      kepala: $('edit-lemb-kepala').value.trim(),
+      hp: $('edit-lemb-hp').value.trim(),
+      alamat: $('edit-lemb-alamat').value.trim(),
+      gel: $('edit-lemb-gel').value.trim(),
+      shift: $('edit-lemb-shift').value.trim()
+    };
+    const btn = $('btn-save-lembaga');
+    btn.disabled = true;
+    toast('Menyimpan data lembaga...');
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        const idx = (state.lembagaList || []).findIndex(x => x.tpqId === tpqId);
+        if (idx >= 0) {
+          state.lembagaList[idx] = Object.assign({}, state.lembagaList[idx], payload);
+        }
+        safeSave();
+        $('modal-edit-lembaga').classList.add('hidden');
+        renderAdminLembaga();
+        toast('Data lembaga tersimpan ke spreadsheet!');
+      } else {
+        toast('Gagal simpan: ' + ((data && data.error) || 'Respons tidak valid'));
+      }
+    } catch (e) {
+      toast('Gagal terhubung ke Apps Script.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  async function saveActiveWaveSetting() {
+    const sel = $('admin-wave-select');
+    if (!sel) return;
+    const wave = sel.value;
+    state.activeWave = wave;
+    safeSave();
+    toast('Menyimpan gelombang aktif...');
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({ action: 'setActiveWave', activeWave: wave })
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        toast('Gelombang aktif disimpan: ' + (wave || 'Semua Gelombang'));
+      } else {
+        toast('Tersimpan lokal (API: ' + ((data && data.error) || 'gagal') + ')');
+      }
+    } catch (e) {
+      toast('Tersimpan lokal (belum terkirim ke API).');
+    }
+    renderAdminPengaturan();
+  }
+
+  function renderAdminPeserta() {
+    const body = $('admin-peserta-body');
+    if (!body) return;
+    const q = ($('admin-peserta-search')?.value || '').trim().toLowerCase();
+    const list = state.participants.filter(p =>
+      !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q)
+    );
+    body.innerHTML = list.map((p, idx) => `<tr>
+      <td style="text-align:center; color:var(--muted);">${idx + 1}</td>
+      <td style="font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${esc(p.id)}</td>
+      <td style="font-weight:700;">${esc(p.nama)}</td>
+      <td>${esc(p.lp)}</td>
+      <td style="font-size:12px;">${esc(p.lembaga)}</td>
+      <td style="font-size:12px; color:var(--muted); white-space:nowrap;">${esc(p.gelombang)} • ${esc(p.shift)}</td>
+      <td style="font-size:12px;">${p.beritaAcara ? esc(p.beritaAcara) : '<span style="color:var(--muted);">–</span>'}</td>
+      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" data-edit-pes="${esc(p.id)}">Edit</button></td>
+    </tr>`).join('') || '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--muted);">Peserta tidak ditemukan.</td></tr>';
+
+    body.querySelectorAll('[data-edit-pes]').forEach(btn => {
+      btn.addEventListener('click', () => openEditPesertaModal(btn.dataset.editPes));
+    });
+  }
+
+  function openEditPesertaModal(pid) {
+    const p = (state.participants || []).find(x => x.id === pid);
+    if (!p) return;
+    state.editingParticipantId = pid;
+    $('edit-pes-id-label').textContent = 'ID Peserta (terkunci): ' + p.id;
+    $('edit-pes-nama').value = p.nama || '';
+    $('edit-pes-lp').value = p.lp === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
+    $('edit-pes-lembaga').value = p.lembaga || '';
+    $('edit-pes-gel').value = p.gelombang || '';
+    $('edit-pes-shift').value = p.shift || '';
+    $('edit-pes-ba').value = p.beritaAcara || '';
+    $('modal-edit-peserta').classList.remove('hidden');
+  }
+
+  async function savePesertaEdit() {
+    const pid = state.editingParticipantId;
+    if (!pid) return;
+    const payload = {
+      action: 'savePeserta',
+      id: pid,
+      nama: $('edit-pes-nama').value.trim(),
+      lp: $('edit-pes-lp').value,
+      lembaga: $('edit-pes-lembaga').value.trim(),
+      gelombang: $('edit-pes-gel').value.trim(),
+      shift: $('edit-pes-shift').value.trim(),
+      beritaAcara: $('edit-pes-ba').value.trim()
+    };
+    const btn = $('btn-save-peserta');
+    btn.disabled = true;
+    toast('Menyimpan identitas peserta...');
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        const idx = (state.participants || []).findIndex(x => x.id === pid);
+        if (idx >= 0) {
+          state.participants[idx] = Object.assign({}, state.participants[idx], payload);
+        }
+        safeSave();
+        $('modal-edit-peserta').classList.add('hidden');
+        renderAdminPeserta();
+        toast('Identitas peserta tersimpan ke spreadsheet!');
+      } else {
+        toast('Gagal simpan: ' + ((data && data.error) || 'Respons tidak valid'));
+      }
+    } catch (e) {
+      toast('Gagal terhubung ke Apps Script.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
+
+  function renderAdminPengaturan() {
+    const el = $('admin-settings-summary');
+    if (el) {
+      el.innerHTML = `Sumber API: <b>Terkunci (Spreadsheet Salinan)</b><br>`
+        + `Gelombang aktif saat ini: <b>${esc(state.activeWave || 'Semua Gelombang')}</b><br>`
+        + `Keamanan Login: <b>Verifikasi Server + QR Token</b><br>Peserta: <b>${state.participants.length}</b> • Lembaga: <b>${(state.lembagaList || []).length}</b><br>`
+        + `Antrean sinkronisasi tertunda: <b>${state.pendingQueue.length}</b>`;
+    }
+    const waveSel = $('admin-wave-select');
+    if (waveSel) {
+      const waves = new Set(['Gelombang 1', 'Gelombang 2', 'Gelombang 3']);
+      (state.participants || []).forEach(p => { if (p.gelombang) waves.add(p.gelombang); });
+      (state.lembagaList || []).forEach(l => { if (l.gel) waves.add(l.gel); });
+      const list = Array.from(waves).sort();
+      waveSel.innerHTML = '<option value="">Semua Gelombang</option>' +
+        list.map(w => `<option value="${esc(w)}" ${state.activeWave === w ? 'selected' : ''}>${esc(w)}</option>`).join('');
+    }
+  }
+
+
+  // ==================== ADMIN: AKUN & QR LOGIN PENGUJI ====================
+  const revealedTokens = {};
+
+  function generateRandomToken(prefix) {
+    const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZabcdefghjkmnpqrstuvwxyz23456789';
+    const tag = String(prefix || 'USR').replace(/[^A-Za-z0-9]/g, '').toUpperCase().slice(0, 4) || 'USR';
+    let rand = '';
+    for (let i = 0; i < 10; i++) rand += chars.charAt(Math.floor(Math.random() * chars.length));
+    return 'EBQ-' + tag + '-' + rand;
+  }
+
+  async function fetchAdminUsers() {
+    const body = $('admin-akun-body');
+    if (body) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">Memuat daftar akun dari USER MANAGER...</td></tr>';
+    }
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'listUsers',
+          requester: state.session ? state.session.user : ''
+        })
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success) && Array.isArray(data.users)) {
+        state.adminUsers = data.users;
+        renderAdminAkun();
+      } else {
+        if (body) body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">Gagal memuat akun: ' + esc((data && data.error) || 'Periksa deployment api-penguji.gs') + '</td></tr>';
+      }
+    } catch (e) {
+      if (body) body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">Gagal terhubung ke Apps Script.</td></tr>';
+    }
+  }
+
+  function renderAdminAkun() {
+    const body = $('admin-akun-body');
+    if (!body) return;
+    const list = Array.isArray(state.adminUsers) ? state.adminUsers : [];
+    if (!list.length) {
+      fetchAdminUsers();
+      return;
+    }
+    body.innerHTML = list.map(u => {
+      const show = !!revealedTokens[u.user];
+      const passDisplay = show ? esc(u.pass || '(kosong)') : '••••••••••';
+      return `<tr>
+        <td style="font-weight:800; color:var(--gold); white-space:nowrap;">${esc(u.user)}</td>
+        <td>${esc(u.nama)}</td>
+        <td style="font-size:12px;">${esc(u.level)}</td>
+        <td style="font-family:monospace; font-size:12px; white-space:nowrap;">
+          <span>${passDisplay}</span>
+          <button type="button" class="btn btn-dark btn-sm" style="margin-left:6px; padding:3px 7px; font-size:10.5px;" data-toggle-pass="${esc(u.user)}">${show ? 'Tutup' : 'Lihat'}</button>
+        </td>
+        <td style="text-align:center; white-space:nowrap;">
+          <button type="button" class="btn btn-gold btn-sm" style="padding:4px 9px; font-size:11px; margin-right:4px;" data-show-qr="${esc(u.user)}">QR</button>
+          <button type="button" class="btn btn-dark btn-sm" style="padding:4px 9px; font-size:11px;" data-edit-akun="${esc(u.user)}">Edit</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    body.querySelectorAll('[data-toggle-pass]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const key = btn.dataset.togglePass;
+        revealedTokens[key] = !revealedTokens[key];
+        renderAdminAkun();
+      });
+    });
+    body.querySelectorAll('[data-show-qr]').forEach(btn => {
+      btn.addEventListener('click', () => openShowQrModal(btn.dataset.showQr));
+    });
+    body.querySelectorAll('[data-edit-akun]').forEach(btn => {
+      btn.addEventListener('click', () => openEditAkunModal(btn.dataset.editAkun));
+    });
+  }
+
+  function openShowQrModal(username) {
+    const u = (state.adminUsers || []).find(x => x.user === username);
+    if (!u) return;
+    if (!u.pass) {
+      toast('Akun ini belum memiliki sandi/token. Klik Edit lalu Acak Token dulu.');
+      return;
+    }
+    $('show-qr-title').textContent = 'QR Login: ' + u.user;
+    $('show-qr-sub').textContent = (u.nama || u.user) + ' (' + u.level + ') • Scan dari tombol Scan QR Login';
+    $('show-qr-token').textContent = u.pass;
+    const box = $('show-qr-box');
+    box.innerHTML = '';
+    if (typeof QRCode !== 'undefined') {
+      new QRCode(box, {
+        text: u.pass,
+        width: 220,
+        height: 220,
+        colorDark: '#000000',
+        colorLight: '#ffffff',
+        correctLevel: QRCode.CorrectLevel.M
+      });
+    } else {
+      box.innerHTML = '<div style="color:#111; padding:16px; font-size:12px;">Library QR belum termuat.</div>';
+    }
+    $('modal-show-qr').classList.remove('hidden');
+  }
+
+  function openEditAkunModal(username) {
+    const u = (state.adminUsers || []).find(x => x.user === username);
+    if (!u) return;
+    state.editingUsername = username;
+    $('edit-akun-user-label').textContent = 'Username (terkunci): ' + u.user;
+    $('edit-akun-nama').value = u.nama || '';
+    $('edit-akun-level').value = u.level || '';
+    $('edit-akun-pass').value = u.pass || '';
+    $('modal-edit-akun').classList.remove('hidden');
+  }
+
+  async function saveAkunEdit() {
+    const uname = state.editingUsername;
+    if (!uname) return;
+    const payload = {
+      action: 'saveUser',
+      requester: state.session ? state.session.user : '',
+      user: uname,
+      nama: $('edit-akun-nama').value.trim(),
+      level: $('edit-akun-level').value.trim(),
+      pass: $('edit-akun-pass').value.trim()
+    };
+    if (!payload.pass) {
+      toast('Kata sandi / token tidak boleh kosong.');
+      return;
+    }
+    const btn = $('btn-save-akun');
+    btn.disabled = true;
+    toast('Menyimpan akun ke USER MANAGER...');
+    try {
+      const res = await fetch(DEFAULT_API_URL, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify(payload)
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        const idx = (state.adminUsers || []).findIndex(x => x.user === uname);
+        if (idx >= 0) state.adminUsers[idx] = { user: uname, nama: payload.nama, level: payload.level, pass: payload.pass };
+        $('modal-edit-akun').classList.add('hidden');
+        renderAdminAkun();
+        toast('Akun ' + uname + ' berhasil diperbarui!');
+      } else {
+        toast('Gagal simpan: ' + ((data && data.error) || 'Respons tidak valid'));
+      }
+    } catch (e) {
+      toast('Gagal terhubung ke Apps Script.');
+    } finally {
+      btn.disabled = false;
+    }
+  }
