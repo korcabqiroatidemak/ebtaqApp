@@ -1,4 +1,4 @@
-/* E-EBTAQ Penguji - Modul Pesan Internal & Broadcast */
+/* E-EBTAQ Penguji - Modul Pesan Internal & Broadcast (Gaya WA) */
 'use strict';
 
 const MSG_READ_KEY = 'eebtaq_msg_seen_ids_v1';
@@ -15,8 +15,7 @@ function getSeenMessageIds() {
 
 function saveSeenMessageIds(setObj) {
   try {
-    const arr = Array.from(setObj).slice(-200);
-    localStorage.setItem(MSG_READ_KEY, JSON.stringify(arr));
+    localStorage.setItem(MSG_READ_KEY, JSON.stringify(Array.from(setObj).slice(-200)));
   } catch (e) {}
 }
 
@@ -61,21 +60,17 @@ function showMessagePopup(msg) {
   const popup = $('msg-popup');
   if (!popup) return;
   const isBcast = String(msg.to || '').toUpperCase() === 'SEMUA';
-  $('msg-popup-title').textContent = (isBcast ? '📢 Broadcast dari ' : '✉️ Pesan dari ') + msg.from;
+  $('msg-popup-title').textContent = (isBcast ? '📢 Broadcast dari ' : '💬 Pesan dari ') + msg.from;
   $('msg-popup-body').textContent = msg.text;
   popup.classList.remove('hidden');
-
   if (navigator.vibrate) {
     try { navigator.vibrate([120, 60, 120]); } catch (e) {}
   }
-
   $('btn-msg-popup-open').onclick = () => {
     popup.classList.add('hidden');
     showView('pesan');
   };
-  $('btn-msg-popup-close').onclick = () => {
-    popup.classList.add('hidden');
-  };
+  $('btn-msg-popup-close').onclick = () => popup.classList.add('hidden');
 }
 
 function markAllVisibleMessagesSeen() {
@@ -92,7 +87,7 @@ function populateMessageRecipients() {
   if (!sel) return;
   const current = sel.value;
   const recs = getAllRecipientsForMsg();
-  sel.innerHTML = '<option value="SEMUA">📢 SEMUA (Broadcast)</option>' +
+  sel.innerHTML = '<option value="SEMUA">📢 Broadcast (Semua)</option>' +
     recs.map(r => `<option value="${esc(r)}">${esc(r)}</option>`).join('');
   if (current && Array.from(sel.options).some(o => o.value === current)) {
     sel.value = current;
@@ -108,22 +103,31 @@ function renderPesanView() {
   if (bRef) bRef.onclick = () => fetchMessages(false);
   const fSel = $('pesan-filter');
   if (fSel) fSel.onchange = renderPesanView;
-  
-  const filterTo = $('pesan-filter') ? $('pesan-filter').value : 'all';
+  const txt = $('pesan-text');
+  if (txt) {
+    txt.onkeydown = e => {
+      if (e.key === 'Enter' && !e.shiftKey) {
+        e.preventDefault();
+        sendInternalMessage();
+      }
+    };
+  }
+
+  const filterTo = fSel ? fSel.value : 'all';
   const wrap = $('pesan-list');
   if (!wrap || !state.session) return;
 
   const me = String(state.session.user || '').toUpperCase();
   const mine = (state.messages || [])
     .filter(isMessageForMe)
-    .filter(m => {
-      if (filterTo === 'broadcast') return String(m.to || '').toUpperCase() === 'SEMUA';
-      return true;
-    })
-    .sort((a, b) => String(b.time || '').localeCompare(String(a.time || '')));
+    .filter(m => filterTo === 'broadcast' ? String(m.to || '').toUpperCase() === 'SEMUA' : true)
+    .sort((a, b) => String(a.time || '').localeCompare(String(b.time || ''))); // kronologis atas ke bawah seperti WA
+
+  wrap.className = 'wa-chat-body';
 
   if (!mine.length) {
-    wrap.innerHTML = '<div class="empty-state">Belum ada pesan. Kirim pesan pertama Anda di atas.</div>';
+    wrap.innerHTML = '<div class="wa-empty">Belum ada pesan. Mulai percakapan di bawah.</div>';
+    markAllVisibleMessagesSeen();
     return;
   }
 
@@ -131,15 +135,20 @@ function renderPesanView() {
     const isMine = String(m.from || '').toUpperCase() === me;
     const isBcast = String(m.to || '').toUpperCase() === 'SEMUA';
     const timeStr = m.time ? new Date(m.time).toLocaleTimeString('id-ID', { hour: '2-digit', minute: '2-digit' }) : '';
-    return `<div class="msg-bubble ${isMine ? 'mine' : 'theirs'} ${isBcast ? 'broadcast' : ''}">
-      <div class="msg-meta">
-        <span><b>${esc(isMine ? 'Anda' : m.from)}</b> → <b>${isBcast ? 'SEMUA (Broadcast)' : esc(m.to)}</b></span>
-        <span>${esc(timeStr)}</span>
+    const senderLabel = isMine
+      ? (isBcast ? '📢 Broadcast' : '→ ' + esc(m.to))
+      : (isBcast ? '📢 ' + esc(m.from) + ' (Broadcast)' : esc(m.from));
+
+    return `<div class="wa-row ${isMine ? 'mine' : 'theirs'}">
+      <div class="wa-bubble ${isMine ? 'mine' : 'theirs'} ${isBcast ? 'broadcast' : ''}">
+        <div class="wa-sender">${senderLabel}</div>
+        <div class="wa-text">${esc(m.text)}</div>
+        <div class="wa-time">${esc(timeStr)}${isMine ? ' <span class="wa-tick">✓✓</span>' : ''}</div>
       </div>
-      <div class="msg-text">${esc(m.text)}</div>
     </div>`;
   }).join('');
 
+  wrap.scrollTop = wrap.scrollHeight;
   markAllVisibleMessagesSeen();
 }
 
@@ -149,10 +158,7 @@ async function fetchMessages(silent) {
     const res = await fetch(DEFAULT_API_URL, {
       method: 'POST',
       headers: { 'Content-Type': 'text/plain;charset=utf-8' },
-      body: JSON.stringify({
-        action: 'listMessages',
-        user: state.session.user
-      })
+      body: JSON.stringify({ action: 'listMessages', user: state.session.user })
     });
     const data = await res.json();
     if (data && (data.ok || data.success) && Array.isArray(data.messages)) {
@@ -162,15 +168,12 @@ async function fetchMessages(silent) {
 
       const unreadList = state.messages.filter(m => isUnreadForMe(m, prevSeen));
       if (state.currentView === 'pesan') {
-        ();
+        renderPesanView();
       } else {
         updateUnreadBadges(unreadList.length);
-        // Tampilkan popup seperti notifikasi install PWA jika ada pesan baru masuk saat aplikasi terbuka
         const newestNew = unreadList.find(m => !prevIds.has(m.id));
         if (newestNew && prevIds.size > 0) {
           showMessagePopup(newestNew);
-        } else if (newestNew && !silent && unreadList.length > 0) {
-          showMessagePopup(unreadList[unreadList.length - 1]);
         }
       }
       if (!silent) toast('Pesan diperbarui (' + state.messages.length + ')');
@@ -212,8 +215,8 @@ async function sendInternalMessage() {
         seen.add(data.message.id);
         saveSeenMessageIds(seen);
       }
-      ();
-      toast(to === 'SEMUA' ? 'Broadcast terkirim ke semua!' : 'Pesan terkirim ke ' + to);
+      renderPesanView();
+      toast(to === 'SEMUA' ? 'Broadcast terkirim!' : 'Pesan terkirim ke ' + to);
     } else {
       toast('Gagal kirim: ' + ((data && data.error) || 'Respons tidak valid'));
     }
@@ -228,9 +231,7 @@ function startMessagePolling() {
   stopMessagePolling();
   fetchMessages(true);
   msgPollTimer = setInterval(() => {
-    if (state.session && !document.hidden) {
-      fetchMessages(true);
-    }
+    if (state.session && !document.hidden) fetchMessages(true);
   }, 25000);
 }
 
