@@ -931,11 +931,14 @@
   }
 
   function getActiveMonitorFilters() {
+    const st = (typeof pesertaFilterState !== 'undefined') ? pesertaFilterState : null;
     return {
       q: ($('monitor-search') ? $('monitor-search').value : '').trim().toLowerCase(),
-      gel: $('monitor-filter-gel') ? $('monitor-filter-gel').value : '',
-      shift: $('monitor-filter-shift') ? $('monitor-filter-shift').value : '',
-      lembaga: $('monitor-filter-lembaga') ? $('monitor-filter-lembaga').value : ''
+      korcam: st ? Array.from(st.korcam) : [],
+      lembaga: st ? Array.from(st.lembaga) : [],
+      gel: st ? Array.from(st.gel) : [],
+      shift: st ? Array.from(st.shift) : [],
+      lp: st ? Array.from(st.lp) : []
     };
   }
 
@@ -944,9 +947,9 @@
     if (scope !== 'filtered') return all;
     const f = getActiveMonitorFilters();
     return all.filter(p => {
-      if (f.gel && p.gelombang !== f.gel) return false;
-      if (f.shift && p.shift !== f.shift) return false;
-      if (f.lembaga && p.lembaga !== f.lembaga) return false;
+      if (typeof matchesSharedPesertaFilter === 'function') {
+        if (!matchesSharedPesertaFilter(p)) return false;
+      }
       if (f.q) {
         const hay = [p.id, p.nama, p.lembaga, p.noUrut].join(' ').toLowerCase();
         if (!hay.includes(f.q)) return false;
@@ -964,9 +967,15 @@
     if (scope !== 'filtered') return 'EBTAQ_Semua_Peserta_' + stamp;
     const f = getActiveMonitorFilters();
     const parts = ['EBTAQ'];
-    if (f.gel) parts.push(slugPart(f.gel));
-    if (f.shift) parts.push(slugPart(f.shift));
-    if (f.lembaga) parts.push(slugPart(f.lembaga));
+    if (f.korcam.length === 1) parts.push(slugPart(f.korcam[0]));
+    else if (f.korcam.length > 1) parts.push(f.korcam.length + '_Korcam');
+    if (f.gel.length === 1) parts.push(slugPart(f.gel[0]));
+    else if (f.gel.length > 1) parts.push(f.gel.length + '_Gelombang');
+    if (f.shift.length === 1) parts.push(slugPart(f.shift[0]));
+    else if (f.shift.length > 1) parts.push(f.shift.length + '_Shift');
+    if (f.lembaga.length === 1) parts.push(slugPart(f.lembaga[0]));
+    else if (f.lembaga.length > 1) parts.push(f.lembaga.length + '_Lembaga');
+    if (f.lp.length === 1) parts.push(slugPart(f.lp[0]));
     if (f.q) parts.push('Cari_' + slugPart(f.q).slice(0, 18));
     if (parts.length === 1) parts.push('Semua_Peserta');
     parts.push(stamp);
@@ -1314,9 +1323,6 @@
     applyTheme(getCurrentTheme());
 
     $('monitor-search').addEventListener('input', renderRekap);
-    $('monitor-filter-gel').addEventListener('change', renderRekap);
-    $('monitor-filter-shift').addEventListener('change', renderRekap);
-    $('monitor-filter-lembaga').addEventListener('change', renderRekap);
     const aEditSearch = $('admin-edit-search');
     if (aEditSearch) aEditSearch.addEventListener('input', renderAdminEditNilai);
     

@@ -3,15 +3,8 @@
 
   // ==================== REKAP & MONITORING MATRIX (ADMIN) ====================
   function populateMonitorFilters() {
-    const fill = (id, label, items) => {
-      const el = $(id);
-      const prev = el.value;
-      el.innerHTML = `<option value="">${label}</option>` + items.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-      if (items.includes(prev)) el.value = prev;
-    };
-    fill('monitor-filter-gel', 'Semua Gelombang', Array.from(new Set(state.participants.map(p => p.gelombang).filter(Boolean))).sort());
-    fill('monitor-filter-shift', 'Semua Shift', Array.from(new Set(state.participants.map(p => p.shift).filter(Boolean))).sort());
-    fill('monitor-filter-lembaga', 'Semua Lembaga', Array.from(new Set(state.participants.map(p => p.lembaga).filter(Boolean))).sort());
+    updatePesertaFilterBadge();
+    bindPesertaFilterDrawerEvents();
   }
 
   function renderRekap() {
@@ -46,15 +39,11 @@
     const waveLbl = $('monitor-active-wave-label');
     if (waveLbl) waveLbl.textContent = state.activeWave ? state.activeWave.toUpperCase() : 'SEMUA GELOMBANG';
 
-    // Matrix filter
-    const q = ($('monitor-search').value || '').trim().toLowerCase();
-    const fGel = $('monitor-filter-gel').value;
-    const fShift = $('monitor-filter-shift').value;
-    const fLembaga = $('monitor-filter-lembaga').value;
-
+    // Matrix filter (berbagi Filter Drawer multi-pilih dengan Data Peserta)
+    const q = ($('monitor-search') ? $('monitor-search').value : '').trim().toLowerCase();
     const rows = state.participants.filter(p => {
-      const mQ = !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q);
-      return mQ && (!fGel || p.gelombang === fGel) && (!fShift || p.shift === fShift) && (!fLembaga || p.lembaga === fLembaga);
+      const mQ = !q || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q);
+      return mQ && matchesSharedPesertaFilter(p);
     });
 
     // Hitung KPI per peserta unik (bukan dikali 8 mapel)
@@ -322,16 +311,33 @@
     return [];
   }
 
+  function matchesSharedPesertaFilter(p) {
+    if (pesertaFilterState.korcam.size && !pesertaFilterState.korcam.has(getKorcamForLembaga(p.lembaga))) return false;
+    if (pesertaFilterState.lembaga.size && !pesertaFilterState.lembaga.has(p.lembaga)) return false;
+    if (pesertaFilterState.gel.size && !pesertaFilterState.gel.has(p.gelombang)) return false;
+    if (pesertaFilterState.shift.size && !pesertaFilterState.shift.has(p.shift)) return false;
+    if (pesertaFilterState.lp.size && !pesertaFilterState.lp.has(String(p.lp || '').trim())) return false;
+    return true;
+  }
+
+  function applySharedFilterViews() {
+    updatePesertaFilterBadge();
+    if ($('admin-peserta-body')) renderAdminPeserta();
+    if ($('view-rekap') && !$('view-rekap').classList.contains('hidden')) renderRekap();
+  }
+
   function updatePesertaFilterBadge() {
     const totalActive = PESERTA_FILTER_DEFS.reduce((s, d) => s + pesertaFilterState[d.key].size, 0);
-    const badge = $('peserta-filter-badge');
-    if (!badge) return;
-    if (totalActive > 0) {
-      badge.textContent = String(totalActive);
-      badge.classList.remove('hidden');
-    } else {
-      badge.classList.add('hidden');
-    }
+    ['peserta-filter-badge', 'monitor-filter-badge'].forEach(id => {
+      const badge = $(id);
+      if (!badge) return;
+      if (totalActive > 0) {
+        badge.textContent = String(totalActive);
+        badge.classList.remove('hidden');
+      } else {
+        badge.classList.add('hidden');
+      }
+    });
   }
 
   function renderFilterCategoryList() {
@@ -377,8 +383,7 @@
       chk.onchange = () => {
         if (chk.checked) selectedSet.add(chk.value);
         else selectedSet.delete(chk.value);
-        updatePesertaFilterBadge();
-        renderAdminPeserta();
+        applySharedFilterViews();
       };
     });
   }
@@ -414,6 +419,8 @@
   function bindPesertaFilterDrawerEvents() {
     const bOpen = $('btn-open-peserta-filter');
     if (bOpen) bOpen.onclick = openPesertaFilterDrawer;
+    const bOpenMon = $('btn-open-monitor-filter');
+    if (bOpenMon) bOpenMon.onclick = openPesertaFilterDrawer;
     const bClose = $('btn-close-filter-drawer');
     if (bClose) bClose.onclick = closePesertaFilterDrawer;
     const bDone = $('btn-done-peserta-filter');
@@ -431,9 +438,8 @@
       bClearSub.onclick = () => {
         if (activeFilterCategory) {
           pesertaFilterState[activeFilterCategory].clear();
-          updatePesertaFilterBadge();
           renderFilterSubOptions();
-          renderAdminPeserta();
+          applySharedFilterViews();
         }
       };
     }
@@ -441,9 +447,8 @@
     if (bResetAll) {
       bResetAll.onclick = () => {
         PESERTA_FILTER_DEFS.forEach(d => pesertaFilterState[d.key].clear());
-        updatePesertaFilterBadge();
         renderFilterCategoryList();
-        renderAdminPeserta();
+        applySharedFilterViews();
       };
     }
   }
