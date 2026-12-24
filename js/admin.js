@@ -43,6 +43,9 @@
       </tr>`;
     }).join('');
 
+    const waveLbl = $('monitor-active-wave-label');
+    if (waveLbl) waveLbl.textContent = state.activeWave ? state.activeWave.toUpperCase() : 'SEMUA GELOMBANG';
+
     // Matrix filter
     const q = ($('monitor-search').value || '').trim().toLowerCase();
     const fGel = $('monitor-filter-gel').value;

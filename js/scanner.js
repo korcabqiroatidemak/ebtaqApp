@@ -7,6 +7,11 @@
       ? 'Admin • ' + state.activeSubject
       : state.session.level;
 
+    // Langsung aktifkan kamera saat halaman Scan QR dibuka (tanpa perlu klik 2x)
+    setTimeout(() => {
+      if (state.currentView === 'scan' && !state.qrRunning) startQrScanner();
+    }, 150);
+
     const sim = $('sim-qr-list');
     if (!sim) return;
     sim.innerHTML = state.participants.slice(0, 4).map(p =>
@@ -89,4 +94,3 @@
     toast('Peserta ditemukan: ' + found.nama);
     openGrading(found.id);
   }
-
