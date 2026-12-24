@@ -1452,10 +1452,10 @@
     :root[data-theme="light"] .matrix-cell:hover {
       background: rgba(0, 172, 193, 0.1);
     }
-    :root[data-theme="light"] .menu-icon-circle {
+    :root[data-theme="light"] .circle-menu-icon {
       background: linear-gradient(135deg, #00acc1, #00838f);
       color: #ffffff;
-      box-shadow: 0 6px 16px rgba(0, 172, 193, 0.28);
+      box-shadow: 0 6px 18px rgba(0, 172, 193, 0.28);
     }
     :root[data-theme="light"] .msg-bubble.mine {
       border-color: rgba(0, 172, 193, 0.45);
