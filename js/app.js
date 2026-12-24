@@ -342,6 +342,7 @@
     badge.className = 'badge ' + (state.apiUrl ? 'badge-green' : 'badge-gold');
 
     const visibleParticipants = getParticipantsForCurrentUser();
+    const visibleIds = new Set(visibleParticipants.map(p => p.id));
     const totalParticipants = visibleParticipants.length;
     let gradedCount = 0;
     let sum = 0;
@@ -354,10 +355,10 @@
       });
       $('home-avg-sub').textContent = 'Rata-rata gabungan semua mata uji';
     } else {
-      const vals = Object.values(state.grades[subj] || {});
+      const vals = Object.values(state.grades[subj] || {}).filter(v => visibleIds.has(v.id));
       gradedCount = vals.length;
       vals.forEach(v => { sum += Number(v.total) || 0; });
-      $('home-avg-sub').textContent = 'Mata uji ' + subj + ' (maks. 9.0)';
+      $('home-avg-sub').textContent = 'Mata uji ' + subj + ' • ' + waveLabel + ' (maks. 9.0)';
     }
 
     $('stat-graded').textContent = gradedCount;
@@ -679,13 +680,18 @@
 
     const subj = isAdmin ? $('hasil-subject-filter').value : state.session.level;
     const q = $('hasil-search').value.trim().toLowerCase();
-    const entries = Object.values(state.grades[subj] || {}).filter(
-      r => !q || String(r.nama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q)
-    );
+    const nameMap = {};
+    (state.participants || []).forEach(p => { nameMap[p.id] = p.nama; });
+    const visibleIds = new Set(getParticipantsForCurrentUser().map(p => p.id));
+
+    const entries = Object.values(state.grades[subj] || {})
+      .filter(r => isAdmin || visibleIds.has(r.id))
+      .map(r => Object.assign({}, r, { displayNama: r.nama || nameMap[r.id] || r.id }))
+      .filter(r => !q || String(r.displayNama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q));
 
     const wrap = $('hasil-list');
     if (entries.length === 0) {
-      wrap.innerHTML = `<div class="empty-state">Belum ada peserta yang dinilai untuk <b>${esc(subj)}</b>.<br>Gunakan menu <b>Scan QR</b> atau <b>TES</b> untuk mulai menilai.</div>`;
+      wrap.innerHTML = `<div class="empty-state">Belum ada peserta yang dinilai untuk <b>${esc(subj)}</b>${!isAdmin && state.activeWave ? ' pada <b>' + esc(state.activeWave) + '</b>' : ''}.<br>Gunakan menu <b>Scan QR</b> atau <b>Data Peserta</b> untuk mulai menilai.</div>`;
       return;
     }
 
@@ -694,7 +700,7 @@
       .map(r => `
         <div class="participant-card" data-id="${esc(r.id)}" data-subj="${esc(subj)}">
           <div class="p-meta">
-            <div class="p-name">${esc(r.nama)}</div>
+            <div class="p-name">${esc(r.displayNama)}</div>
             <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (r.status === 'PROSES' ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (r.status === 'PROSES' ? '⏳ Sedang Ujian' : '↻ Ulang')}</span></div>
           </div>
           <div class="score-pill graded">${Number(r.total).toFixed(2)}</div>
@@ -839,7 +845,7 @@
     const tsf = $('tes-filter-shift'); if (tsf) tsf.addEventListener('change', renderTesList);
     $('tes-filter-status').addEventListener('change', renderTesList);
 
-    $('btn-back-from-grade').addEventListener('click', () => showView('tes'));
+    $('btn-back-from-grade').addEventListener('click', () => showView(state.session && state.session.level === 'ADMIN' ? 'rekap' : 'tes'));
     $('grade-subject-select').addEventListener('change', e => {
       state.activeSubject = e.target.value;
       renderGradingForm();
@@ -929,7 +935,7 @@
       }
       if (!state.session) return;
       if (state.currentView === 'grade') {
-        showView('tes', true);
+        showView(state.session && state.session.level === 'ADMIN' ? 'rekap' : 'tes', true);
         return;
       }
       const target = event.state && event.state.view;

@@ -8,6 +8,7 @@
       : state.session.level;
 
     const sim = $('sim-qr-list');
+    if (!sim) return;
     sim.innerHTML = state.participants.slice(0, 4).map(p =>
       `<button type="button" class="chip" data-id="${esc(p.id)}">${esc(p.id)} • ${esc(p.nama.split(' ')[0])}</button>`
     ).join('');

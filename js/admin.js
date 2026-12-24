@@ -448,7 +448,6 @@
     $('show-qr-title').textContent = 'QR Login: ' + u.user;
     $('show-qr-sub').textContent = (u.nama || u.user) + ' (' + u.level + ') • Scan dari tombol Scan QR Login';
     $('show-qr-token').textContent = u.pass;
-
     const box = $('show-qr-box');
     box.innerHTML = '';
     if (typeof QRCode !== 'undefined') {
@@ -461,7 +460,6 @@
         correctLevel: QRCode.CorrectLevel.M
       });
     } else {
-      // Fallback otomatis tanpa perlu library CDN
       const img = document.createElement('img');
       img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=' + encodeURIComponent(u.pass);
       img.alt = 'QR Login ' + u.user;
@@ -470,11 +468,10 @@
       img.style.display = 'block';
       box.appendChild(img);
     }
-
-    const modal = $('modal-show-qr');
-    modal.classList.remove('hidden');
-    $('btn-close-show-qr').onclick = () => modal.classList.add('hidden');
-    modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+    const qrModal = $('modal-show-qr');
+    qrModal.classList.remove('hidden');
+    $('btn-close-show-qr').onclick = () => qrModal.classList.add('hidden');
+    qrModal.onclick = e => { if (e.target === qrModal) qrModal.classList.add('hidden'); };
   }
 
   function openEditAkunModal(username) {
@@ -485,13 +482,12 @@
     $('edit-akun-nama').value = u.nama || '';
     $('edit-akun-level').value = u.level || '';
     $('edit-akun-pass').value = u.pass || '';
-
-    const modal = $('modal-edit-akun');
-    modal.classList.remove('hidden');
-    $('btn-close-akun').onclick = () => modal.classList.add('hidden');
+    const akunModal = $('modal-edit-akun');
+    akunModal.classList.remove('hidden');
+    $('btn-close-akun').onclick = () => akunModal.classList.add('hidden');
     $('btn-gen-token').onclick = () => { $('edit-akun-pass').value = generateRandomToken(username); };
     $('btn-save-akun').onclick = saveAkunEdit;
-    modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+    akunModal.onclick = e => { if (e.target === akunModal) akunModal.classList.add('hidden'); };
   }
 
   async function saveAkunEdit() {
