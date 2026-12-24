@@ -128,7 +128,6 @@
   function showView(viewName, fromHistory) {
     if (state.currentView === 'scan' && viewName !== 'scan') {
       stopQrScanner();
-    
     }
     state.currentView = viewName;
     if (!fromHistory && window.history && window.history.pushState) {
@@ -319,6 +318,7 @@
 
   function doLogout() {
     stopQrScanner();
+    if (typeof stopMessagePolling === 'function') stopMessagePolling();
     state.session = null;
     safeSave();
     $('modal-logout').classList.add('hidden');
@@ -326,7 +326,6 @@
     $('view-login').classList.remove('hidden');
     $('login-pass').value = '';
     toast('Anda telah keluar');
-    if (typeof stopMessagePolling === 'function') stopMessagePolling();
   }
 
   // ==================== HOME ====================

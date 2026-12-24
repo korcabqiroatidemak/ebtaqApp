@@ -649,38 +649,47 @@
       </section>
 
 
-      <!-- VIEW: PESAN INTERNAL & BROADCAST -->
+      <!-- VIEW: PESAN INTERNAL & BROADCAST (IG DM / MESSENGER STYLE) -->
       <section id="view-pesan" class="hidden">
-        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
-          <div>
-            <h2 style="font-size:18px; font-weight:800;">Pesan Internal &amp; Broadcast</h2>
-            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Koordinasi antar penguji, admin, atau pengumuman ke semua ruang.</div>
-          </div>
-          <button type="button" id="btn-refresh-pesan" class="btn btn-dark btn-sm">Segarkan</button>
-        </div>
-
-        <div class="card">
-          <div class="filter-row">
-            <div class="field" style="margin-bottom:8px;">
-              <label for="pesan-to">Tujuan</label>
-              <select id="pesan-to" class="select"></select>
+        <div id="dm-shell" class="dm-shell">
+          <!-- Panel Kiri: Daftar Kontak / Inbox -->
+          <aside class="dm-sidebar">
+            <div class="dm-sidebar-head">
+              <div>
+                <div class="dm-sidebar-title">Pesan</div>
+                <div class="dm-sidebar-sub">Koordinasi &amp; Broadcast</div>
+              </div>
+              <button type="button" id="btn-refresh-pesan" class="dm-icon-btn" title="Segarkan pesan" aria-label="Segarkan pesan">↻</button>
             </div>
-            <div class="field" style="margin-bottom:8px;">
-              <label for="pesan-filter">Tampilkan</label>
-              <select id="pesan-filter" class="select">
-                <option value="all">Semua Pesan Saya</option>
-                <option value="broadcast">Hanya Broadcast</option>
-              </select>
+            <div id="dm-contact-list" class="dm-contact-list"></div>
+          </aside>
+
+          <!-- Panel Kanan: Ruang Chat -->
+          <div class="dm-chat-panel">
+            <div class="dm-chat-head">
+              <button type="button" id="btn-dm-back" class="dm-icon-btn dm-back-btn" aria-label="Kembali ke daftar pesan">←</button>
+              <div id="dm-chat-avatar" class="dm-avatar sm"><span>💬</span></div>
+              <div class="dm-chat-head-info">
+                <div id="dm-chat-title" class="dm-chat-title">Pesan</div>
+                <div id="dm-chat-sub" class="dm-chat-sub">Pilih kontak</div>
+              </div>
+              <button type="button" id="btn-dm-refresh-thread" class="dm-icon-btn" title="Segarkan chat" aria-label="Segarkan chat">↻</button>
+            </div>
+
+            <div id="dm-empty-placeholder" class="dm-empty-placeholder">
+              <div class="dm-empty-icon">💬</div>
+              <div style="font-size:16px; font-weight:800; margin-top:10px;">Pesan Internal EBTAQ</div>
+              <div style="font-size:12.5px; color:var(--muted); margin-top:4px; max-width:260px;">Pilih penguji, Admin, atau Semua (Broadcast) di daftar kiri untuk mulai mengirim pesan.</div>
+            </div>
+
+            <div id="dm-messages" class="dm-messages hidden"></div>
+
+            <div id="dm-composer" class="dm-composer hidden">
+              <input type="text" id="pesan-text" class="dm-input" placeholder="Tulis pesan..." autocomplete="off">
+              <button type="button" id="btn-send-pesan" class="dm-send-btn">Kirim</button>
             </div>
           </div>
-          <div class="field" style="margin-bottom:10px;">
-            <label for="pesan-text">Isi Pesan</label>
-            <textarea id="pesan-text" class="input" rows="2" placeholder="Tulis pesan singkat atau pengumuman..."></textarea>
-          </div>
-          <button type="button" id="btn-send-pesan" class="btn btn-gold" style="width:100%;">Kirim Pesan</button>
         </div>
-
-        <div id="pesan-list"></div>
       </section>
 
     </main>
