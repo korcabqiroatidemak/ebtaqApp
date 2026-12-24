@@ -735,6 +735,33 @@
 
   </div>
 
+
+  <!-- MODAL UNDUH CSV BACKUP / IJAZAH (ADMIN) -->
+  <div id="modal-export-csv" class="modal-backdrop hidden">
+    <div class="modal">
+      <div class="modal-title">Unduh CSV (Ijazah / SKL / Backup)</div>
+      <p style="font-size:12px; color:var(--muted); margin-bottom:12px;">
+        Format kolom otomatis cocok untuk <b>ijazahdepan.html</b>, <b>lampirannilai.html</b> (<code>N. FSH</code>–<code>N. WDL</code>), dan <b>labelpackaging.html</b> (pemisah <code>;</code>).
+      </p>
+      <div class="field" style="margin-bottom:10px;">
+        <label for="export-csv-scope">Cakupan Data</label>
+        <select id="export-csv-scope" class="select">
+          <option value="filtered">Sesuai Filter Monitoring Saat Ini</option>
+          <option value="all">Semua Peserta</option>
+        </select>
+      </div>
+      <div class="field" style="margin-bottom:14px;">
+        <label for="export-csv-filename">Nama File CSV (bebas diedit)</label>
+        <input id="export-csv-filename" class="input" type="text" placeholder="EBTAQ_Backup">
+        <div style="font-size:11px; color:var(--muted); margin-top:4px;">Ekstensi <code>.csv</code> ditambahkan otomatis bila belum ada.</div>
+      </div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-confirm-export-csv" class="btn btn-gold" style="flex:1;">Unduh CSV</button>
+        <button type="button" id="btn-cancel-export-csv" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL KONFIRMASI LOGOUT -->
   <div id="modal-logout" class="modal-backdrop hidden">
     <div class="modal">

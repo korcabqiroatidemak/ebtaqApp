@@ -1,9 +1,10 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v11';
+const CACHE_NAME = 'eebtaq-penguji-v13';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './logo.png',
+  './logo-light.png',
   './manifest.json',
   './css/style.css',
   './js/config.js',

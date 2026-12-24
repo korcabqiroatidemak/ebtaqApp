@@ -738,6 +738,10 @@
     if (icon) icon.textContent = t === 'light' ? '🌙' : '☀️';
     const sel = $('admin-theme-select');
     if (sel && sel.value !== t) sel.value = t;
+    const logoSrc = t === 'light' ? 'logo-light.png' : 'logo.png';
+    document.querySelectorAll('img[alt="Logo EBTAQ"]').forEach(img => {
+      if (img.getAttribute('src') !== logoSrc) img.setAttribute('src', logoSrc);
+    });
   }
   function toggleTheme() {
     applyTheme(getCurrentTheme() === 'light' ? 'dark' : 'light');
@@ -797,46 +801,187 @@
   }
 
   // ==================== EXPORT CSV BACKUP & IJAZAH (KHUSUS ADMIN) ====================
+  function terbilangIndo(x) {
+    const angka = ['', 'Satu', 'Dua', 'Tiga', 'Empat', 'Lima', 'Enam', 'Tujuh', 'Delapan', 'Sembilan', 'Sepuluh', 'Sebelas'];
+    const num = Number(x);
+    if (isNaN(num)) return '';
+    const n = Math.abs(num);
+    const intPart = Math.floor(n);
+    const decRaw = String(num).split('.')[1] || '';
+
+    function convInt(v) {
+      if (v < 12) return angka[v];
+      if (v < 20) return convInt(v - 10) + ' Belas';
+      if (v < 100) return (convInt(Math.floor(v / 10)) + ' Puluh ' + convInt(v % 10)).trim();
+      if (v < 200) return ('Seratus ' + convInt(v - 100)).trim();
+      if (v < 1000) return (convInt(Math.floor(v / 100)) + ' Ratus ' + convInt(v % 100)).trim();
+      return String(v);
+    }
+
+    let hasil = intPart === 0 ? 'Nol' : convInt(intPart);
+    const decTrim = decRaw.replace(/0+$/, '');
+    if (decTrim.length > 0) {
+      hasil += ' Koma';
+      for (const ch of decTrim) {
+        const digit = parseInt(ch, 10);
+        hasil += ' ' + (digit === 0 ? 'Nol' : angka[digit]);
+      }
+    }
+    return hasil.replace(/\s+/g, ' ').trim();
+  }
+
+  function getActiveMonitorFilters() {
+    return {
+      q: ($('monitor-search') ? $('monitor-search').value : '').trim().toLowerCase(),
+      gel: $('monitor-filter-gel') ? $('monitor-filter-gel').value : '',
+      shift: $('monitor-filter-shift') ? $('monitor-filter-shift').value : '',
+      lembaga: $('monitor-filter-lembaga') ? $('monitor-filter-lembaga').value : ''
+    };
+  }
+
+  function getFilteredParticipantsForCsv(scope) {
+    const all = state.participants || [];
+    if (scope !== 'filtered') return all;
+    const f = getActiveMonitorFilters();
+    return all.filter(p => {
+      if (f.gel && p.gelombang !== f.gel) return false;
+      if (f.shift && p.shift !== f.shift) return false;
+      if (f.lembaga && p.lembaga !== f.lembaga) return false;
+      if (f.q) {
+        const hay = [p.id, p.nama, p.lembaga, p.noUrut].join(' ').toLowerCase();
+        if (!hay.includes(f.q)) return false;
+      }
+      return true;
+    });
+  }
+
+  function slugPart(str) {
+    return String(str || '').trim().replace(/[^a-zA-Z0-9]+/g, '_').replace(/^_+|_+$/g, '');
+  }
+
+  function buildSuggestedCsvFilename(scope) {
+    const stamp = new Date().toISOString().slice(0, 10);
+    if (scope !== 'filtered') return 'EBTAQ_Semua_Peserta_' + stamp;
+    const f = getActiveMonitorFilters();
+    const parts = ['EBTAQ'];
+    if (f.gel) parts.push(slugPart(f.gel));
+    if (f.shift) parts.push(slugPart(f.shift));
+    if (f.lembaga) parts.push(slugPart(f.lembaga));
+    if (f.q) parts.push('Cari_' + slugPart(f.q).slice(0, 18));
+    if (parts.length === 1) parts.push('Semua_Peserta');
+    parts.push(stamp);
+    return parts.join('_');
+  }
+
+  function updateExportCsvModalUi() {
+    const scopeSel = $('export-csv-scope');
+    const nameInp = $('export-csv-filename');
+    if (!scopeSel || !nameInp) return;
+    const filteredCount = getFilteredParticipantsForCsv('filtered').length;
+    const allCount = (state.participants || []).length;
+    const optFiltered = scopeSel.querySelector('option[value="filtered"]');
+    const optAll = scopeSel.querySelector('option[value="all"]');
+    if (optFiltered) optFiltered.textContent = `Sesuai Filter Monitoring Saat Ini (${filteredCount} peserta)`;
+    if (optAll) optAll.textContent = `Semua Peserta (${allCount} peserta)`;
+    nameInp.value = buildSuggestedCsvFilename(scopeSel.value);
+  }
+
   function exportAdminCsvBackup() {
     if (!state.session || state.session.level !== 'ADMIN') {
       toast('Unduh CSV hanya untuk Admin.');
       return;
     }
-    const list = state.participants || [];
-    if (!list.length) {
-      toast('Belum ada data peserta untuk diunduh.');
+    const modal = $('modal-export-csv');
+    if (!modal) {
+      downloadAdminCsvFile('all', buildSuggestedCsvFilename('all'));
       return;
     }
+    const scopeSel = $('export-csv-scope');
+    const f = getActiveMonitorFilters();
+    const hasFilter = Boolean(f.gel || f.shift || f.lembaga || f.q);
+    if (scopeSel) scopeSel.value = hasFilter ? 'filtered' : 'all';
+    updateExportCsvModalUi();
+    modal.classList.remove('hidden');
+
+    if (scopeSel) scopeSel.onchange = updateExportCsvModalUi;
+    $('btn-cancel-export-csv').onclick = () => modal.classList.add('hidden');
+    modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
+    $('btn-confirm-export-csv').onclick = () => {
+      const scope = scopeSel ? scopeSel.value : 'all';
+      const customName = $('export-csv-filename') ? $('export-csv-filename').value.trim() : '';
+      modal.classList.add('hidden');
+      downloadAdminCsvFile(scope, customName || buildSuggestedCsvFilename(scope));
+    };
+  }
+
+  function formatIndoComma(num, decimals) {
+    if (num === '' || num === null || num === undefined || isNaN(Number(num))) return '';
+    return Number(num).toFixed(decimals).replace('.', ',');
+  }
+
+  function formatTtlCsv(tempat, tglStr) {
+    const t = String(tempat || '').trim();
+    const d = String(tglStr || '').trim();
+    if (!t && !d) return '';
+    if (!d) return t;
+    const months = ['Januari', 'Februari', 'Maret', 'April', 'Mei', 'Juni', 'Juli', 'Agustus', 'September', 'Oktober', 'November', 'Desember'];
+    const parts = d.split('/');
+    if (parts.length === 3) {
+      const mIdx = parseInt(parts[1], 10) - 1;
+      if (mIdx >= 0 && mIdx < 12) {
+        return (t ? t + ', ' : '') + `${parts[0].padStart(2, '0')} ${months[mIdx]} ${parts[2]}`;
+      }
+    }
+    return t ? `${t}, ${d}` : d;
+  }
+
+  function downloadAdminCsvFile(scope, rawFilename) {
+    const list = getFilteredParticipantsForCsv(scope);
+    if (!list.length) {
+      toast('Tidak ada peserta pada cakupan/filter yang dipilih.');
+      return;
+    }
+
+    // Header kompatibel penuh dengan ijazahdepan.html, lampirannilai.html, & labelpackaging.html
     const headers = [
-      'NO.', 'ID PESERTA', 'NAMA LENGKAP', 'L/P',
-      'TEMPAT LAHIR', 'TANGGAL LAHIR', 'BIN', 'BINTI',
-      'IMAGE', 'ASAL LEMBAGA', 'GELOMBANG', 'SHIFT', 'BERITA ACARA',
-      ...SUBJECT_NAMES,
-      'TOTAL', 'RATA-RATA', 'L / TL'
+      'No.', 'ID Peserta', 'Nama Lengkap', 'L/P',
+      'TEMPAT LAHIR', 'TANGGAL LAHIR', 'Nama Ayah', 'Nama Ibu',
+      'Foto', 'Image', 'Asal Lembaga', 'Gelombang', 'Shift', 'TTL', 'Berita Acara',
+      'N. FSH', 'N. TRL', 'N. TJW', 'N. GRB', 'N. SSP', 'N. DDH', 'N. SLT', 'N. WDL',
+      'TOTAL', 'RATA-RATA', 'TERBILANG TOTAL', 'TERBILANG RATA-RATA', 'L / TL'
     ];
     const cleanCell = v => '"' + String(v == null ? '' : v).replace(/\r?\n/g, ' ').replace(/"/g, '""') + '"';
     const csvLines = [headers.map(cleanCell).join(';')];
 
+    const scoreMap = [
+      'Fashohah', 'Tartil', 'Tajwid', 'Gharib', 'SSP', 'DDH', 'Sholat', 'Wudhu'
+    ];
+
     list.forEach((p, idx) => {
-      const scores = [];
+      const scoreVals = [];
       let sum = 0;
       let count = 0;
-      SUBJECT_NAMES.forEach(subj => {
+      scoreMap.forEach(subj => {
         const g = getGrade(subj, p.id);
         if (g && g.total !== '' && g.total !== undefined && !isNaN(Number(g.total))) {
           const val = Number(g.total);
-          scores.push(val);
+          scoreVals.push(formatIndoComma(val, 2));
           sum += val;
           count++;
         } else {
-          scores.push('');
+          scoreVals.push('');
         }
       });
-      const avg = count > 0 ? (sum / count) : '';
-      const avgStr = avg !== '' ? avg.toFixed(2) : '';
-      const sumStr = count > 0 ? sum.toFixed(2) : '';
-      // L / TL: lulus jika 8 mapel lengkap & rata-rata >= 6.0
-      const ltl = count === SUBJECT_NAMES.length ? (avg >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
+
+      const avg = count > 0 ? Math.round((sum / count) * 100) / 100 : '';
+      const sumRounded = count > 0 ? Math.round(sum * 100) / 100 : '';
+      const ltl = count === scoreMap.length ? (avg >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
+
+      let imgThumb = p.foto || '';
+      const mOpen = imgThumb.match(/id=([a-zA-Z0-9_-]+)/);
+      const mD = imgThumb.match(/\/d\/([a-zA-Z0-9_-]+)/);
+      const fid = (mOpen && mOpen[1]) || (mD && mD[1]) || '';
+      if (fid) imgThumb = 'https://drive.google.com/thumbnail?id=' + fid;
 
       const row = [
         p.noUrut || (idx + 1),
@@ -848,29 +993,35 @@
         p.bin || '',
         p.binti || '',
         p.foto || '',
+        imgThumb,
         p.lembaga || '',
         p.gelombang || '',
         p.shift || '',
+        formatTtlCsv(p.tempatLahir, p.tanggalLahir),
         p.beritaAcara || '',
-        ...scores,
-        sumStr,
-        avgStr,
+        ...scoreVals,
+        sumRounded !== '' ? formatIndoComma(sumRounded, 2) : '',
+        avg !== '' ? formatIndoComma(avg, 2) : '',
+        sumRounded !== '' ? terbilangIndo(sumRounded) : '',
+        avg !== '' ? terbilangIndo(avg) : '',
         ltl
       ];
       csvLines.push(row.map(cleanCell).join(';'));
     });
 
+    let safeName = String(rawFilename || 'EBTAQ_Backup').replace(/[\\/:*?"<>|]/g, '_').trim();
+    if (!safeName.toLowerCase().endsWith('.csv')) safeName += '.csv';
+
     const blob = new Blob([csvLines.join('\n')], { type: 'text/csv;charset=utf-8;' });
     const url = URL.createObjectURL(blob);
     const a = document.createElement('a');
-    const stamp = new Date().toISOString().slice(0, 10);
     a.href = url;
-    a.download = 'EBTAQ_Backup_Ijazah_' + stamp + '.csv';
+    a.download = safeName;
     document.body.appendChild(a);
     a.click();
     a.remove();
     URL.revokeObjectURL(url);
-    toast('CSV Backup & Ijazah diunduh (' + list.length + ' peserta)');
+    toast(`CSV "${safeName}" diunduh (${list.length} peserta)`);
   }
 
   function exportHasilCsv() {
