@@ -975,7 +975,12 @@
 
       const avg = count > 0 ? Math.round((sum / count) * 100) / 100 : '';
       const sumRounded = count > 0 ? Math.round(sum * 100) / 100 : '';
-      const ltl = count === scoreMap.length ? (avg >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
+      const minScore = scoreVals.length
+        ? Math.min(...scoreVals.filter(v => v !== '').map(v => parseFloat(String(v).replace(',', '.'))))
+        : 0;
+      const ltl = count === scoreMap.length
+        ? (minScore >= 6.0 ? 'L' : 'TL')
+        : (count > 0 ? 'TL' : '');
 
       let imgThumb = p.foto || '';
       const mOpen = imgThumb.match(/id=([a-zA-Z0-9_-]+)/);

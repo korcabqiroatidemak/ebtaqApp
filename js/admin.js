@@ -43,19 +43,6 @@
       </tr>`;
     }).join('');
 
-    /* Gelombang aktif dikelola dari menu Pengaturan Admin */
-
-    $('rekap-cards').innerHTML = `
-      <div class="stat-box">
-        <div class="stat-label">Sedang Ujian (⏳)</div>
-        <div class="stat-value" style="color:#facc15;">${totalProses}</div>
-      </div>
-      <div class="stat-box">
-        <div class="stat-label">Selesai (✓)</div>
-        <div class="stat-value" style="color:#4ade80;">${totalFree}</div>
-      </div>
-    `;
-
     // Matrix filter
     const q = ($('monitor-search').value || '').trim().toLowerCase();
     const fGel = $('monitor-filter-gel').value;
@@ -66,6 +53,32 @@
       const mQ = !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q);
       return mQ && (!fGel || p.gelombang === fGel) && (!fShift || p.shift === fShift) && (!fLembaga || p.lembaga === fLembaga);
     });
+
+    // Hitung KPI per peserta unik (bukan dikali 8 mapel)
+    let pesertaProses = 0;
+    let pesertaSelesai = 0;
+    rows.forEach(p => {
+      let allDone = true;
+      let inProgress = false;
+      for (const subj of cols) {
+        const g = getGrade(subj, p.id);
+        if (!g) { allDone = false; }
+        else if (g.status !== 'FREE') { allDone = false; inProgress = true; }
+      }
+      if (inProgress) pesertaProses++;
+      else if (allDone) pesertaSelesai++;
+    });
+
+    $('rekap-cards').innerHTML = `
+      <div class="stat-box">
+        <div class="stat-label">Sedang Ujian (⏳)</div>
+        <div class="stat-value" style="color:#facc15;">${pesertaProses}</div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Selesai 8 Mapel (✓)</div>
+        <div class="stat-value" style="color:#4ade80;">${pesertaSelesai}<span style="font-size:13px; color:var(--muted); font-weight:600;"> / ${rows.length}</span></div>
+      </div>
+    `;
 
     const mBody = $('monitor-matrix-body');
     if (rows.length === 0) {
