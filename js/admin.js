@@ -291,56 +291,181 @@
     return found ? String(found.korcam || '').trim() : '';
   }
 
-  function populateAdminPesertaFilters() {
-    const korSel = $('admin-peserta-filter-korcam');
-    const lembSel = $('admin-peserta-filter-lembaga');
-    const gelSel = $('admin-peserta-filter-gel');
-    const shiftSel = $('admin-peserta-filter-shift');
-    const lpSel = $('admin-peserta-filter-lp');
-    if (!korSel || !lembSel || !gelSel || !shiftSel) return;
+  const pesertaFilterState = {
+    korcam: new Set(),
+    lembaga: new Set(),
+    gel: new Set(),
+    shift: new Set(),
+    lp: new Set()
+  };
+  let activeFilterCategory = null;
 
-    const fillSelect = (sel, label, values) => {
-      const cur = sel.value;
-      const sorted = Array.from(new Set(values.filter(Boolean))).sort();
-      sel.innerHTML = `<option value="">${label}</option>` +
-        sorted.map(v => `<option value="${esc(v)}">${esc(v)}</option>`).join('');
-      if (cur && sorted.includes(cur)) sel.value = cur;
-    };
+  const PESERTA_FILTER_DEFS = [
+    { key: 'korcam', label: 'Korcam' },
+    { key: 'lembaga', label: 'Asal Lembaga' },
+    { key: 'gel', label: 'Gelombang' },
+    { key: 'shift', label: 'Shift' },
+    { key: 'lp', label: 'L/P' }
+  ];
 
+  function getPesertaFilterValues(key) {
     const allP = state.participants || [];
-    fillSelect(korSel, 'Semua Korcam', allP.map(p => getKorcamForLembaga(p.lembaga)).concat((state.lembagaList || []).map(l => l.korcam)));
-    fillSelect(lembSel, 'Semua Lembaga', allP.map(p => p.lembaga));
-    fillSelect(gelSel, 'Semua Gelombang', allP.map(p => p.gelombang));
-    fillSelect(shiftSel, 'Semua Shift', allP.map(p => p.shift));
+    if (key === 'korcam') {
+      return Array.from(new Set(
+        allP.map(p => getKorcamForLembaga(p.lembaga)).concat((state.lembagaList || []).map(l => l.korcam)).filter(Boolean)
+      )).sort();
+    }
+    if (key === 'lembaga') return Array.from(new Set(allP.map(p => p.lembaga).filter(Boolean))).sort();
+    if (key === 'gel') return Array.from(new Set(allP.map(p => p.gelombang).filter(Boolean))).sort();
+    if (key === 'shift') return Array.from(new Set(allP.map(p => p.shift).filter(Boolean))).sort();
+    if (key === 'lp') return ['Laki-laki', 'Perempuan'];
+    return [];
+  }
 
-    [korSel, lembSel, gelSel, shiftSel, lpSel].forEach(el => {
-      if (el) el.onchange = renderAdminPeserta;
+  function updatePesertaFilterBadge() {
+    const totalActive = PESERTA_FILTER_DEFS.reduce((s, d) => s + pesertaFilterState[d.key].size, 0);
+    const badge = $('peserta-filter-badge');
+    if (!badge) return;
+    if (totalActive > 0) {
+      badge.textContent = String(totalActive);
+      badge.classList.remove('hidden');
+    } else {
+      badge.classList.add('hidden');
+    }
+  }
+
+  function renderFilterCategoryList() {
+    const wrap = $('filter-category-list');
+    if (!wrap) return;
+    wrap.innerHTML = PESERTA_FILTER_DEFS.map(def => {
+      const cnt = pesertaFilterState[def.key].size;
+      return `<button type="button" class="filter-cat-row" data-fkey="${def.key}">
+        <span>${esc(def.label)}</span>
+        <span class="filter-cat-meta">
+          ${cnt > 0 ? `<span class="filter-count-badge">${cnt}</span>` : ''}
+          <span style="font-size:17px; line-height:1;">›</span>
+        </span>
+      </button>`;
+    }).join('');
+    wrap.querySelectorAll('.filter-cat-row').forEach(btn => {
+      btn.onclick = () => openFilterSubPanel(btn.dataset.fkey);
     });
+  }
+
+  function renderFilterSubOptions() {
+    const wrap = $('filter-sub-options');
+    if (!wrap || !activeFilterCategory) return;
+    const q = ($('filter-sub-search')?.value || '').trim().toLowerCase();
+    const values = getPesertaFilterValues(activeFilterCategory)
+      .filter(v => !q || String(v).toLowerCase().includes(q));
+    const selectedSet = pesertaFilterState[activeFilterCategory];
+
+    if (!values.length) {
+      wrap.innerHTML = '<div style="padding:18px 16px; color:var(--muted); font-size:13px;">Tidak ada pilihan cocok.</div>';
+      return;
+    }
+
+    wrap.innerHTML = values.map(val => {
+      const checked = selectedSet.has(val) ? 'checked' : '';
+      return `<label class="filter-opt-row">
+        <input type="checkbox" value="${esc(val)}" ${checked}>
+        <span>${esc(val)}</span>
+      </label>`;
+    }).join('');
+
+    wrap.querySelectorAll('input[type="checkbox"]').forEach(chk => {
+      chk.onchange = () => {
+        if (chk.checked) selectedSet.add(chk.value);
+        else selectedSet.delete(chk.value);
+        updatePesertaFilterBadge();
+        renderAdminPeserta();
+      };
+    });
+  }
+
+  function openFilterSubPanel(key) {
+    activeFilterCategory = key;
+    const def = PESERTA_FILTER_DEFS.find(d => d.key === key);
+    if ($('filter-sub-title')) $('filter-sub-title').textContent = def ? def.label : key;
+    if ($('filter-sub-search')) $('filter-sub-search').value = '';
+    $('filter-drawer-main')?.classList.add('hidden');
+    $('filter-drawer-sub')?.classList.remove('hidden');
+    renderFilterSubOptions();
+  }
+
+  function showFilterMainPanel() {
+    activeFilterCategory = null;
+    $('filter-drawer-sub')?.classList.add('hidden');
+    $('filter-drawer-main')?.classList.remove('hidden');
+    renderFilterCategoryList();
+  }
+
+  function openPesertaFilterDrawer() {
+    $('filter-drawer-backdrop')?.classList.remove('hidden');
+    $('filter-drawer')?.classList.remove('hidden');
+    showFilterMainPanel();
+  }
+
+  function closePesertaFilterDrawer() {
+    $('filter-drawer-backdrop')?.classList.add('hidden');
+    $('filter-drawer')?.classList.add('hidden');
+  }
+
+  function bindPesertaFilterDrawerEvents() {
+    const bOpen = $('btn-open-peserta-filter');
+    if (bOpen) bOpen.onclick = openPesertaFilterDrawer;
+    const bClose = $('btn-close-filter-drawer');
+    if (bClose) bClose.onclick = closePesertaFilterDrawer;
+    const bDone = $('btn-done-peserta-filter');
+    if (bDone) bDone.onclick = closePesertaFilterDrawer;
+    const backdrop = $('filter-drawer-backdrop');
+    if (backdrop) backdrop.onclick = closePesertaFilterDrawer;
+    const bBack = $('btn-filter-sub-back');
+    if (bBack) bBack.onclick = showFilterMainPanel;
+    const bApplySub = $('btn-apply-sub-filter');
+    if (bApplySub) bApplySub.onclick = showFilterMainPanel;
+    const bSubSearch = $('filter-sub-search');
+    if (bSubSearch) bSubSearch.oninput = renderFilterSubOptions;
+    const bClearSub = $('btn-clear-sub-filter');
+    if (bClearSub) {
+      bClearSub.onclick = () => {
+        if (activeFilterCategory) {
+          pesertaFilterState[activeFilterCategory].clear();
+          updatePesertaFilterBadge();
+          renderFilterSubOptions();
+          renderAdminPeserta();
+        }
+      };
+    }
+    const bResetAll = $('btn-reset-peserta-filter');
+    if (bResetAll) {
+      bResetAll.onclick = () => {
+        PESERTA_FILTER_DEFS.forEach(d => pesertaFilterState[d.key].clear());
+        updatePesertaFilterBadge();
+        renderFilterCategoryList();
+        renderAdminPeserta();
+      };
+    }
   }
 
   function renderAdminPeserta() {
     const body = $('admin-peserta-body');
     if (!body) return;
-    populateAdminPesertaFilters();
+    bindPesertaFilterDrawerEvents();
+    updatePesertaFilterBadge();
 
     const q = ($('admin-peserta-search')?.value || '').trim().toLowerCase();
-    const fKorcam = $('admin-peserta-filter-korcam')?.value || '';
-    const fLembaga = $('admin-peserta-filter-lembaga')?.value || '';
-    const fGel = $('admin-peserta-filter-gel')?.value || '';
-    const fShift = $('admin-peserta-filter-shift')?.value || '';
-    const fLp = $('admin-peserta-filter-lp')?.value || '';
-
     const list = (state.participants || []).filter(p => {
       if (q && !(
         String(p.nama || '').toLowerCase().includes(q) ||
         String(p.id || '').toLowerCase().includes(q) ||
         String(p.lembaga || '').toLowerCase().includes(q)
       )) return false;
-      if (fKorcam && getKorcamForLembaga(p.lembaga) !== fKorcam) return false;
-      if (fLembaga && p.lembaga !== fLembaga) return false;
-      if (fGel && p.gelombang !== fGel) return false;
-      if (fShift && p.shift !== fShift) return false;
-      if (fLp && String(p.lp || '').trim().toLowerCase() !== fLp.toLowerCase()) return false;
+      if (pesertaFilterState.korcam.size && !pesertaFilterState.korcam.has(getKorcamForLembaga(p.lembaga))) return false;
+      if (pesertaFilterState.lembaga.size && !pesertaFilterState.lembaga.has(p.lembaga)) return false;
+      if (pesertaFilterState.gel.size && !pesertaFilterState.gel.has(p.gelombang)) return false;
+      if (pesertaFilterState.shift.size && !pesertaFilterState.shift.has(p.shift)) return false;
+      if (pesertaFilterState.lp.size && !pesertaFilterState.lp.has(String(p.lp || '').trim())) return false;
       return true;
     });
 
