@@ -1530,29 +1530,15 @@
       border-color: #00acc1;
     }
 
-    /* Kotak Berita Acara / Kondisi Peserta (baris 760–762 sebelumnya #fde68a di latar putih) */
-    :root[data-theme="light"] .ba-box {
-      background: rgba(217, 119, 6, 0.08);
-      border-left: 3px solid #d97706;
-      color: #92400e;
+    :root[data-theme="light"] .total-sticky {
+      background: #ffffff;
+      border: 1.5px solid var(--gold);
+      box-shadow: 0 2px 10px rgba(15, 23, 42, 0.08);
     }
-
-    /* Status "Sedang Ujian" di tabel matriks agar tetap kontras di latar putih */
-    :root[data-theme="light"] .st-proses {
-      color: #b45309;
-      background: rgba(217, 119, 6, 0.12);
-    }
-
-    /* Lingkaran avatar Admin di DM, badge, dan border kartu aktif */
-    :root[data-theme="light"] .student-photo-box,
-    :root[data-theme="light"] .admin-card-highlight {
-      border-color: rgba(0, 172, 193, 0.45);
-    }
-
-    /* Peringatan / badge kuning pucat di mode terang */
-    :root[data-theme="light"] .badge-warn {
-      color: #92400e;
-      background: rgba(217, 119, 6, 0.14);
+    :root[data-theme="light"] .ba-alert {
+      background: var(--surface-2);
+      border-left: 3px solid var(--gold);
+      color: var(--gold);
     }
 
     /* ===================== HASIL PENCARIAN SCAN QR ===================== */

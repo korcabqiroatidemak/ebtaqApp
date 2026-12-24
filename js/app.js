@@ -90,12 +90,34 @@
     safeSave();
   }
 
+  // Kode status aktif per mata uji (kompatibel 100% dengan AppSheet)
+  const ACTIVE_STATUS_CODES = {
+    Fashohah: 'FSH',
+    Gharib: 'GRB',
+    Sholat: 'SLT',
+    Tajwid: 'TJW',
+    Tartil: 'TRTL',
+    Wudhu: 'WDL',
+    DDH: 'DDH',
+    SSP: 'SSP'
+  };
+
+  function getActiveStatusCode(subject) {
+    return ACTIVE_STATUS_CODES[subject] || 'PROSES';
+  }
+
+  function isInProgressStatus(status) {
+    const up = String(status || '').trim().toUpperCase();
+    if (!up || up === 'FREE' || up === 'ULANG') return false;
+    return up === 'PROSES' || Object.values(ACTIVE_STATUS_CODES).includes(up);
+  }
+
   // Cek apakah peserta sedang diuji di mata uji LAIN (tanpa membocorkan nilainya)
   function findOtherActiveSubject(studentId, mySubject) {
     for (const s of SUBJECT_NAMES) {
       if (s === mySubject) continue;
       const g = getGrade(s, studentId);
-      if (g && g.status === 'PROSES') return s;
+      if (g && isInProgressStatus(g.status)) return s;
     }
     return null;
   }
@@ -179,7 +201,8 @@
     if (viewName === 'scan') renderScanView();
     if (viewName === 'tes') renderTesList();
     if (viewName === 'hasil') renderHasilList();
-    if (viewName === 'rekap') renderRekap();
+    if (viewName === 'rekap') { renderRekap(); if (typeof startMonitorPolling === 'function') startMonitorPolling(); }
+    else if (typeof stopMonitorPolling === 'function') { stopMonitorPolling(); }
     if (viewName === 'admin-edit-nilai') renderAdminEditNilai();
     if (viewName === 'admin-lembaga') renderAdminLembaga();
     if (viewName === 'admin-peserta') renderAdminPeserta();
@@ -319,6 +342,7 @@
   function doLogout() {
     stopQrScanner();
     if (typeof stopMessagePolling === 'function') stopMessagePolling();
+    if (typeof stopMonitorPolling === 'function') stopMonitorPolling();
     state.session = null;
     safeSave();
     $('modal-logout').classList.add('hidden');
@@ -439,7 +463,7 @@
       let pillHtml = `<div class="score-pill">–</div>`;
       if (lockedOther) {
         pillHtml = `<div class="score-pill" style="background:rgba(250,204,21,0.14); color:#facc15; border-color:rgba(250,204,21,0.4); font-size:11px;">⏳ Di ${esc(busyAt)}</div>`;
-      } else if (g && g.status === 'PROSES') {
+      } else if (g && isInProgressStatus(g.status)) {
         pillHtml = `<div class="score-pill graded" style="font-size:13px;">⏳ ${Number(g.total).toFixed(2)}</div>`;
       } else if (g && g.status === 'FREE') {
         pillHtml = `<div class="score-pill graded" style="color:#4ade80; border-color:rgba(34,197,94,0.45); background:rgba(34,197,94,0.12); font-size:13px;">✓ ${Number(g.total).toFixed(2)}</div>`;
@@ -451,7 +475,7 @@
         <div class="participant-card ${lockedOther ? 'locked-other' : ''}" data-id="${esc(p.id)}" data-busy="${esc(busyAt || '')}">
           <div class="p-meta">
             <div class="p-name">${esc(p.nama)}</div>
-            <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${p.beritaAcara ? ' • <b style="color:var(--gold);">Ada Berita Acara</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
+            <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${p.beritaAcara ? ' • <b style="color:#fde68a;">Ada Berita Acara</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
           </div>
           ${pillHtml}
         </div>
@@ -474,6 +498,18 @@
     const student = state.participants.find(p => p.id === studentId);
     if (!student) return;
     state.activeStudentId = studentId;
+    const isAdminNow = state.session && state.session.level === 'ADMIN';
+    const mySubjNow = currentSubjectForRole();
+    const existingNow = getGrade(mySubjNow, studentId);
+    const busyOtherNow = !isAdminNow ? findOtherActiveSubject(studentId, mySubjNow) : null;
+    if (!isAdminNow && !existingNow && !busyOtherNow) {
+      // Auto-sinyal ke Admin & penguji lain bahwa siswa sedang ujian di ruang ini
+      setTimeout(() => {
+        if (state.currentView === 'grade' && state.activeStudentId === studentId) {
+          saveCurrentGrade(getActiveStatusCode(mySubjNow));
+        }
+      }, 200);
+    }
 
     const isAdmin = state.session.level === 'ADMIN';
     const chrome = $('app-chrome');
@@ -526,7 +562,8 @@
 
     state.directTotal = existing && existing.isDirect ? String(existing.total) : '';
     $('grade-direct-total').value = state.directTotal;
-    $('grade-status-select').value = existing ? existing.status : 'PROSES';
+    const stSel = $('grade-status-select');
+    if (stSel) stSel.value = existing ? existing.status : getActiveStatusCode(subj);
 
     const container = $('grade-rubric-container');
     container.innerHTML = items.map(item => {
@@ -595,7 +632,9 @@
     if (!student) return;
     const subj = currentSubjectForRole();
     const total = Number(calcDraftTotal().toFixed(2));
-    const status = overrideStatus || $('grade-status-select').value;
+    const stSel = $('grade-status-select');
+    const rawStatus = overrideStatus || (stSel ? stSel.value : 'FREE');
+    const status = rawStatus === 'FREE' ? 'FREE' : (rawStatus === 'ULANG' ? 'ULANG' : getActiveStatusCode(subj));
     const isDirect = state.directTotal !== '';
 
     const payload = {
@@ -717,7 +756,7 @@
         <div class="participant-card" data-id="${esc(r.id)}" data-subj="${esc(subj)}">
           <div class="p-meta">
             <div class="p-name">${esc(r.displayNama)}</div>
-            <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (r.status === 'PROSES' ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (r.status === 'PROSES' ? '⏳ Sedang Ujian' : '↻ Ulang')}</span></div>
+            <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (isInProgressStatus(r.status) ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (isInProgressStatus(r.status) ? '⏳ Sedang Ujian (' + esc(r.status) + ')' : '↻ Ulang')}</span></div>
           </div>
           <div class="score-pill graded">${Number(r.total).toFixed(2)}</div>
         </div>
@@ -756,7 +795,6 @@
     const metaTheme = document.querySelector('meta[name="theme-color"]');
     if (metaTheme) metaTheme.setAttribute('content', t === 'light' ? '#00acc1' : '#facc15');
   }
-  
   function toggleTheme() {
     applyTheme(getCurrentTheme() === 'light' ? 'dark' : 'light');
   }
@@ -989,12 +1027,10 @@
 
       const avg = count > 0 ? Math.round((sum / count) * 100) / 100 : '';
       const sumRounded = count > 0 ? Math.round(sum * 100) / 100 : '';
-      const minScore = scoreVals.length
+      const minScore = scoreVals.filter(v => v !== '').length
         ? Math.min(...scoreVals.filter(v => v !== '').map(v => parseFloat(String(v).replace(',', '.'))))
         : 0;
-      const ltl = count === scoreMap.length
-        ? (minScore >= 6.0 ? 'L' : 'TL')
-        : (count > 0 ? 'TL' : '');
+      const ltl = count === scoreMap.length ? (minScore >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
 
       let imgThumb = p.foto || '';
       const mOpen = imgThumb.match(/id=([a-zA-Z0-9_-]+)/);
@@ -1193,7 +1229,8 @@
       updateTotalDisplay();
     });
     $('btn-save-grade').addEventListener('click', () => saveCurrentGrade('FREE'));
-    $('btn-mark-proses').addEventListener('click', () => saveCurrentGrade('PROSES'));
+    const btnProses = $('btn-mark-proses');
+    if (btnProses) btnProses.addEventListener('click', () => saveCurrentGrade(getActiveStatusCode(currentSubjectForRole())));
     $('btn-reset-perfect').addEventListener('click', () => {
       const subj = currentSubjectForRole();
       (RUBRICS[subj] || []).forEach(item => { state.draftScores[item.key] = item.max; });

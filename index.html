@@ -186,17 +186,17 @@
           <button type="button" class="admin-menu-card" data-nav="admin-edit-nilai">
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
             <div class="admin-menu-title">Edit Nilai</div>
-            <div class="admin-menu-desc">Koreksi nilai peserta per mata uji.</div>
+            <div class="admin-menu-desc">Koreksi nilai peserta per mata uji (menu contoh / sementara).</div>
           </button>
           <button type="button" class="admin-menu-card" data-nav="admin-lembaga">
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg></div>
             <div class="admin-menu-title">Data Lembaga</div>
-            <div class="admin-menu-desc">Daftar TPQ / lembaga asal peserta.</div>
+            <div class="admin-menu-desc">Daftar TPQ / lembaga asal peserta (menu contoh / sementara).</div>
           </button>
           <button type="button" class="admin-menu-card" data-nav="admin-peserta">
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2"/><circle cx="9" cy="7" r="4"/></svg></div>
             <div class="admin-menu-title">Data Peserta</div>
-            <div class="admin-menu-desc">Lihat seluruh biodata peserta ujian.</div>
+            <div class="admin-menu-desc">Lihat seluruh biodata peserta ujian (menu contoh / sementara).</div>
           </button>
           <button type="button" class="admin-menu-card" data-nav="pesan" style="position:relative;">
             <span id="admin-card-pesan-badge" class="msg-badge hidden" style="top:10px; right:10px;">0</span>
@@ -259,10 +259,10 @@
           </div>
         </div>
 
-        <div id="offline-queue-card" class="card hidden" style="border-color:var(--gold);">
+        <div id="offline-queue-card" class="card hidden" style="border-color:rgba(245,158,11,0.5);">
           <div class="row-between">
             <div>
-              <div style="font-size:13px; font-weight:700; color:var(--gold);">Antrean Offline</div>
+              <div style="font-size:13px; font-weight:700; color:#fde68a;">Antrean Offline</div>
               <div id="offline-queue-text" style="font-size:12px; color:var(--muted);">0 nilai menunggu sinkronisasi</div>
             </div>
             <button type="button" id="btn-flush-queue" class="btn btn-gold btn-sm">Kirim Sekarang</button>
@@ -285,7 +285,7 @@
         <div class="qr-box">
           <div id="qr-reader"></div>
           <div id="qr-placeholder" style="position:absolute; inset:0; display:flex; flex-direction:column; align-items:center; justify-content:center; padding:20px; text-align:center; background:rgba(0,0,0,0.75);">
-            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="var(--gold)" stroke-width="1.8" style="margin-bottom:10px;"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
+            <svg width="46" height="46" viewBox="0 0 24 24" fill="none" stroke="#facc15" stroke-width="1.8" style="margin-bottom:10px;"><path d="M4 7V5a1 1 0 0 1 1-1h2M17 4h2a1 1 0 0 1 1 1v2M20 17v2a1 1 0 0 1-1 1h-2M7 20H5a1 1 0 0 1-1-1v-2"/><rect x="8" y="8" width="8" height="8" rx="1"/></svg>
             <div id="qr-status-text" style="font-size:13px; color:var(--text); font-weight:600;">Siap memindai kartu QR peserta</div>
             <div style="font-size:11.5px; color:var(--muted); margin-top:4px;">Gunakan HTTPS di GitHub Pages agar izin kamera belakang aktif penuh.</div>
           </div>
@@ -371,19 +371,7 @@
                 <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Total Nilai</div>
                 <div id="grade-total-display" style="font-size:30px; font-weight:800; color:var(--gold); line-height:1.1;">9.00</div>
               </div>
-              <div style="text-align:right;">
-                <label for="grade-status-select" style="display:block; font-size:10.5px; color:var(--muted); font-weight:700; margin-bottom:4px;">STATUS UJIAN</label>
-                <select id="grade-status-select" class="select" style="padding:7px 10px; font-size:12.5px; font-weight:700;">
-                  <option value="PROSES">⏳ Sedang Ujian</option>
-                  <option value="FREE">✓ Selesai Ujian</option>
-                  <option value="ULANG">↻ Ulang</option>
-                </select>
-              </div>
-            </div>
-
-            <div style="display:grid; grid-template-columns:1fr 1fr; gap:8px;">
-              <button type="button" id="btn-mark-proses" class="btn btn-dark">⏳ Simpan (Sedang Ujian)</button>
-              <button type="button" id="btn-save-grade" class="btn btn-gold">✓ Selesai &amp; Simpan</button>
+              <button type="button" id="btn-save-grade" class="btn btn-gold" style="padding:12px 18px; font-size:13.5px; font-weight:800;">✓ Selesai &amp; Simpan</button>
             </div>
           </div>
         </div>
@@ -415,7 +403,7 @@
           <span class="badge badge-gold">Admin View</span>
         </div>
 
-        <div class="card" style="border-color:var(--gold);">
+        <div class="card" style="border-color:rgba(250,204,21,0.4);">
           <div class="row-between" style="flex-wrap:wrap; gap:10px;">
             <div>
               <div style="font-size:13px; font-weight:700; color:var(--gold);">Gelombang Aktif Hari Ini (<span id="monitor-active-wave-label">-</span>)</div>
@@ -497,6 +485,7 @@
             <h2 style="font-size:18px; font-weight:800;">Edit Nilai Peserta</h2>
             <div style="font-size:12px; color:var(--muted); margin-top:2px;">Tampilan sementara untuk koreksi nilai peserta per mata uji.</div>
           </div>
+          <span class="placeholder-note">Menu Contoh</span>
         </div>
         <div class="card">
           <div class="field" style="margin-bottom:10px;">
@@ -624,15 +613,15 @@
         <div class="card">
           <div style="font-size:13px; font-weight:800; margin-bottom:6px;">File Spreadsheet (Read-Only)</div>
           <div style="font-size:12px; color:var(--muted); word-break:break-all; padding:9px 11px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:10px;">
-            https://docs.google.com/spreadsheets/d/180oIFF3WRaijxLn_LZiu12f0m5mTxZ8DY3w4t1Jd5FY/edit?gid=644681055#gid=644681055
+            https://docs.google.com/spreadsheets/d/1uxXlre2hVrflXr5rzHYif4yKZSGyN33RYDFs9QsbX4s/edit?gid=281087932#gid=281087932
           </div>
           <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Endpoint Apps Script (/exec) (Read-Only)</div>
           <div style="font-size:12px; color:var(--muted); word-break:break-all; padding:9px 11px; background:var(--surface-2); border:1px solid var(--border); border-radius:8px; margin-bottom:12px;">
-            https://script.google.com/macros/s/AKfycbygJdga-YClLAKKBWDM6mmTaVpXWBtNpQpOXiE53MLTaFuDbfyfwAb1IJCDIsftiU9kpw/exec
+            https://script.google.com/macros/s/AKfycbwzWcqXQarKQMbr7UXorddIQoDXDKF3kiWbKroNqzBFBn2sLv0eU40C-GHxEVQwHxyO/exec
           </div>
           <button type="button" id="btn-admin-sync-now" class="btn btn-gold btn-sm">Sinkronkan Data Sekarang</button>
         </div>
-        <div class="card" style="border-color:var(--gold);">
+        <div class="card" style="border-color:rgba(250,204,21,0.45);">
           <div class="row-between" style="flex-wrap:wrap; gap:10px;">
             <div>
               <div style="font-size:13px; font-weight:800; color:var(--gold);">Pengaturan Gelombang Aktif</div>
