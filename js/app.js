@@ -706,9 +706,14 @@
       });
       const data = await res.json();
       if (data && (data.ok || data.success)) {
+        if (data.deleted === false) {
+          toast('Perhatian: baris ID ' + student.id + ' tidak ditemukan di sheet ' + subj + '.');
+          return;
+        }
         if (state.grades[subj]) delete state.grades[subj][student.id];
         safeSave();
-        toast('Status ' + student.nama + ' di ' + subj + ' berhasil direset ke netral.');
+        const cnt = data.deletedCount || 1;
+        toast('Status ' + student.nama + ' di ' + subj + ' direset (' + cnt + ' baris dihapus).');
         showView('rekap');
       } else {
         toast('Gagal reset: ' + ((data && data.error) || 'Periksa api-penguji.gs'));
