@@ -448,6 +448,7 @@
     $('show-qr-title').textContent = 'QR Login: ' + u.user;
     $('show-qr-sub').textContent = (u.nama || u.user) + ' (' + u.level + ') • Scan dari tombol Scan QR Login';
     $('show-qr-token').textContent = u.pass;
+
     const box = $('show-qr-box');
     box.innerHTML = '';
     if (typeof QRCode !== 'undefined') {
@@ -460,9 +461,20 @@
         correctLevel: QRCode.CorrectLevel.M
       });
     } else {
-      box.innerHTML = '<div style="color:#111; padding:16px; font-size:12px;">Library QR belum termuat.</div>';
+      // Fallback otomatis tanpa perlu library CDN
+      const img = document.createElement('img');
+      img.src = 'https://api.qrserver.com/v1/create-qr-code/?size=220x220&margin=4&data=' + encodeURIComponent(u.pass);
+      img.alt = 'QR Login ' + u.user;
+      img.width = 220;
+      img.height = 220;
+      img.style.display = 'block';
+      box.appendChild(img);
     }
-    $('modal-show-qr').classList.remove('hidden');
+
+    const modal = $('modal-show-qr');
+    modal.classList.remove('hidden');
+    $('btn-close-show-qr').onclick = () => modal.classList.add('hidden');
+    modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
   }
 
   function openEditAkunModal(username) {
@@ -473,7 +485,13 @@
     $('edit-akun-nama').value = u.nama || '';
     $('edit-akun-level').value = u.level || '';
     $('edit-akun-pass').value = u.pass || '';
-    $('modal-edit-akun').classList.remove('hidden');
+
+    const modal = $('modal-edit-akun');
+    modal.classList.remove('hidden');
+    $('btn-close-akun').onclick = () => modal.classList.add('hidden');
+    $('btn-gen-token').onclick = () => { $('edit-akun-pass').value = generateRandomToken(username); };
+    $('btn-save-akun').onclick = saveAkunEdit;
+    modal.onclick = e => { if (e.target === modal) modal.classList.add('hidden'); };
   }
 
   async function saveAkunEdit() {
