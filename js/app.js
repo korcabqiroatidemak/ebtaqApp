@@ -506,7 +506,7 @@
       // Auto-sinyal ke Admin & penguji lain bahwa siswa sedang ujian di ruang ini
       setTimeout(() => {
         if (state.currentView === 'grade' && state.activeStudentId === studentId) {
-          saveCurrentGrade(getActiveStatusCode(mySubjNow));
+          saveCurrentGrade(getActiveStatusCode(mySubjNow), true);
         }
       }, 200);
     }
@@ -564,6 +564,10 @@
     $('grade-direct-total').value = state.directTotal;
     const stSel = $('grade-status-select');
     if (stSel) stSel.value = existing ? existing.status : getActiveStatusCode(subj);
+    const btnResetG = $('btn-admin-reset-grade');
+    if (btnResetG) {
+      btnResetG.classList.toggle('hidden', !(state.session && state.session.level === 'ADMIN' && existing));
+    }
 
     const container = $('grade-rubric-container');
     container.innerHTML = items.map(item => {
@@ -627,7 +631,7 @@
     $('grade-total-display').textContent = calcDraftTotal().toFixed(2);
   }
 
-  async function saveCurrentGrade(overrideStatus) {
+  async function saveCurrentGrade(overrideStatus, silent) {
     const student = state.participants.find(p => p.id === state.activeStudentId);
     if (!student) return;
     const subj = currentSubjectForRole();
@@ -661,20 +665,58 @@
         });
         const data = await res.json();
         if (data && (data.success || data.ok)) {
-          toast('Nilai ' + subj + ' tersimpan ke Spreadsheet!');
+          if (!silent) toast('Nilai ' + subj + ' tersimpan ke Spreadsheet!');
         } else {
           enqueueOffline(payload);
-          toast('Disimpan lokal (antre sinkronisasi)');
+          if (!silent) toast('Disimpan lokal (antre sinkronisasi)');
         }
       } catch (e) {
         enqueueOffline(payload);
-        toast('Offline: nilai masuk antrean sinkronisasi');
+        if (!silent) toast('Offline: nilai masuk antrean sinkronisasi');
       }
-    } else {
+    } else if (!silent) {
       toast('Nilai ' + subj + ' tersimpan (' + total.toFixed(2) + ')');
     }
 
-    showView('hasil');
+    if (!silent) {
+      showView(state.session && state.session.level === 'ADMIN' ? 'rekap' : 'hasil');
+    }
+  }
+
+  async function resetCurrentGrade() {
+    if (!state.session || state.session.level !== 'ADMIN') return;
+    const student = state.participants.find(p => p.id === state.activeStudentId);
+    if (!student) return;
+    const subj = currentSubjectForRole();
+    if (!confirm('Reset status & nilai ' + student.nama + ' pada mata uji ' + subj + ' agar kembali netral (belum ujian)?')) return;
+
+    const btn = $('btn-admin-reset-grade');
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'resetGrade',
+          subject: subj,
+          id: student.id,
+          requester: state.session.user
+        })
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        if (state.grades[subj]) delete state.grades[subj][student.id];
+        safeSave();
+        toast('Status ' + student.nama + ' di ' + subj + ' berhasil direset ke netral.');
+        showView('rekap');
+      } else {
+        toast('Gagal reset: ' + ((data && data.error) || 'Periksa api-penguji.gs'));
+      }
+    } catch (e) {
+      toast('Gagal terhubung ke server untuk reset status.');
+    } finally {
+      if (btn) btn.disabled = false;
+    }
   }
 
   function enqueueOffline(payload) {
@@ -756,7 +798,7 @@
         <div class="participant-card" data-id="${esc(r.id)}" data-subj="${esc(subj)}">
           <div class="p-meta">
             <div class="p-name">${esc(r.displayNama)}</div>
-            <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (isInProgressStatus(r.status) ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (isInProgressStatus(r.status) ? '⏳ Sedang Ujian (' + esc(r.status) + ')' : '↻ Ulang')}</span></div>
+            <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (isInProgressStatus(r.status) ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (isInProgressStatus(r.status) ? '⏳ Sedang Ujian' : '↻ Ulang')}</span></div>
           </div>
           <div class="score-pill graded">${Number(r.total).toFixed(2)}</div>
         </div>
