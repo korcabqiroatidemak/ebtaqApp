@@ -101,6 +101,14 @@ function populateMessageRecipients() {
 
 function renderPesanView() {
   populateMessageRecipients();
+
+  const bSend = $('btn-send-pesan');
+  if (bSend) bSend.onclick = sendInternalMessage;
+  const bRef = $('btn-refresh-pesan');
+  if (bRef) bRef.onclick = () => fetchMessages(false);
+  const fSel = $('pesan-filter');
+  if (fSel) fSel.onchange = renderPesanView;
+  
   const filterTo = $('pesan-filter') ? $('pesan-filter').value : 'all';
   const wrap = $('pesan-list');
   if (!wrap || !state.session) return;
@@ -133,13 +141,6 @@ function renderPesanView() {
   }).join('');
 
   markAllVisibleMessagesSeen();
-
-  const bSend = $('btn-send-pesan');
-  if (bSend) bSend.onclick = sendInternalMessage;
-  const bRef = $('btn-refresh-pesan');
-  if (bRef) bRef.onclick = () => fetchMessages(false);
-  const fSel = $('pesan-filter');
-  if (fSel) fSel.onchange = renderPesanView;
 }
 
 async function fetchMessages(silent) {
@@ -161,7 +162,7 @@ async function fetchMessages(silent) {
 
       const unreadList = state.messages.filter(m => isUnreadForMe(m, prevSeen));
       if (state.currentView === 'pesan') {
-        renderPesanView();
+        ();
       } else {
         updateUnreadBadges(unreadList.length);
         // Tampilkan popup seperti notifikasi install PWA jika ada pesan baru masuk saat aplikasi terbuka
@@ -211,7 +212,7 @@ async function sendInternalMessage() {
         seen.add(data.message.id);
         saveSeenMessageIds(seen);
       }
-      renderPesanView();
+      ();
       toast(to === 'SEMUA' ? 'Broadcast terkirim ke semua!' : 'Pesan terkirim ke ' + to);
     } else {
       toast('Gagal kirim: ' + ((data && data.error) || 'Respons tidak valid'));
