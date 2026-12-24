@@ -352,23 +352,34 @@
     let gradedCount = 0;
     let sum = 0;
 
+    let avgDenominator = 0;
     if (isAdmin) {
-      SUBJECT_NAMES.forEach(s => {
-        const vals = Object.values(state.grades[s] || {});
-        gradedCount += vals.length;
-        vals.forEach(v => { sum += Number(v.total) || 0; });
+      visibleParticipants.forEach(p => {
+        let allDone = true;
+        SUBJECT_NAMES.forEach(s => {
+          const g = getGrade(s, p.id);
+          if (g) {
+            sum += Number(g.total) || 0;
+            avgDenominator++;
+            if (g.status !== 'FREE') allDone = false;
+          } else {
+            allDone = false;
+          }
+        });
+        if (allDone) gradedCount++;
       });
       $('home-avg-sub').textContent = 'Rata-rata gabungan semua mata uji';
     } else {
       const vals = Object.values(state.grades[subj] || {}).filter(v => visibleIds.has(v.id));
       gradedCount = vals.length;
       vals.forEach(v => { sum += Number(v.total) || 0; });
+      avgDenominator = gradedCount;
       $('home-avg-sub').textContent = 'Mata uji ' + subj + ' • ' + waveLabel + ' (maks. 9.0)';
     }
 
     $('stat-graded').textContent = gradedCount;
     $('stat-total').textContent = totalParticipants;
-    $('stat-avg').textContent = gradedCount > 0 ? (sum / gradedCount).toFixed(2) : '-';
+    $('stat-avg').textContent = avgDenominator > 0 ? (sum / avgDenominator).toFixed(2) : '-';
 
     const qCard = $('offline-queue-card');
     if (state.pendingQueue.length > 0) {
