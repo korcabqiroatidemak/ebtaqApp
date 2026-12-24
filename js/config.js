@@ -3,7 +3,7 @@
 
 // Salinan spreadsheet uji coba (ganti saat pindah ke spreadsheet produksi)
 const SPREADSHEET_ID = '180oIFF3WRaijxLn_LZiu12f0m5mTxZ8DY3w4t1Jd5FY';
-const SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/180oIFF3WRaijxLn_LZiu12f0m5mTxZ8DY3w4t1Jd5FY/edit?gid=644681055#gid=644681055';
+const SPREADSHEET_URL = 'https://docs.google.com/spreadsheets/d/180oIFF3WRaijxLn_LZiu12f0m5mTxZ8DY3w4t1Jd5FY/edit?gid=963571203#gid=963571203';
 const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbygJdga-YClLAKKBWDM6mmTaVpXWBtNpQpOXiE53MLTaFuDbfyfwAb1IJCDIsftiU9kpw/exec';
 
   const STORAGE_KEY = 'eebtaq_penguji_v2';
