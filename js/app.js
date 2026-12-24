@@ -753,7 +753,10 @@
     document.querySelectorAll('img[alt="Logo EBTAQ"]').forEach(img => {
       if (img.getAttribute('src') !== logoSrc) img.setAttribute('src', logoSrc);
     });
+    const metaTheme = document.querySelector('meta[name="theme-color"]');
+    if (metaTheme) metaTheme.setAttribute('content', t === 'light' ? '#00acc1' : '#facc15');
   }
+  
   function toggleTheme() {
     applyTheme(getCurrentTheme() === 'light' ? 'dark' : 'light');
   }
