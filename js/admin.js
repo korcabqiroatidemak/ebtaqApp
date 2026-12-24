@@ -36,7 +36,7 @@
       totalEntries += vals.length;
       return `<tr>
         <td><b>${esc(s)}</b></td>
-        <td style="color:${prosesCount ? '#facc15' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
+        <td style="color:${prosesCount ? 'var(--gold)' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
         <td style="color:#4ade80; font-weight:700;">${freeVals.length}</td>
         <td style="color:var(--gold); font-weight:700;">${avg}</td>
         <td>${max}</td>
@@ -72,7 +72,7 @@
     $('rekap-cards').innerHTML = `
       <div class="stat-box">
         <div class="stat-label">Sedang Ujian (⏳)</div>
-        <div class="stat-value" style="color:#facc15;">${pesertaProses}</div>
+        <div class="stat-value" style="color:var(--gold);">${pesertaProses}</div>
       </div>
       <div class="stat-box">
         <div class="stat-label">Selesai 8 Mapel (✓)</div>
