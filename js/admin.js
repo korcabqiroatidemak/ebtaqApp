@@ -381,13 +381,16 @@
     return 'EBQ-' + tag + '-' + rand;
   }
 
+  let adminUsersLoadedOnce = false;
+
   async function fetchAdminUsers() {
     const body = $('admin-akun-body');
     if (body) {
       body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">Memuat daftar akun dari USER MANAGER...</td></tr>';
     }
+    const apiUrl = (state && state.apiUrl) ? state.apiUrl : DEFAULT_API_URL;
     try {
-      const res = await fetch(DEFAULT_API_URL, {
+      const res = await fetch(apiUrl, {
         method: 'POST',
         headers: { 'Content-Type': 'text/plain;charset=utf-8' },
         body: JSON.stringify({
@@ -395,15 +398,44 @@
           requester: state.session ? state.session.user : ''
         })
       });
-      const data = await res.json();
+      const rawText = await res.text();
+      let data = null;
+      try {
+        data = JSON.parse(rawText);
+      } catch (parseErr) {
+        if (body) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">'
+            + 'Respons Apps Script bukan JSON (HTTP ' + res.status + '). Pastikan akses Web App diset <b>Anyone</b> &amp; sudah <b>Deploy New version</b>.'
+            + '<div style="margin-top:8px;"><button type="button" class="btn btn-dark btn-sm" id="btn-retry-akun">Coba Lagi</button></div>'
+            + '</td></tr>';
+          const btnR = $('btn-retry-akun');
+          if (btnR) btnR.onclick = fetchAdminUsers;
+        }
+        return;
+      }
       if (data && (data.ok || data.success) && Array.isArray(data.users)) {
+        adminUsersLoadedOnce = true;
         state.adminUsers = data.users;
         renderAdminAkun();
       } else {
-        if (body) body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">Gagal memuat akun: ' + esc((data && data.error) || 'Periksa deployment api-penguji.gs') + '</td></tr>';
+        if (body) {
+          body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">Gagal memuat akun: '
+            + esc((data && data.error) || 'Periksa deployment api-penguji.gs')
+            + '<div style="margin-top:8px;"><button type="button" class="btn btn-dark btn-sm" id="btn-retry-akun">Coba Lagi</button></div>'
+            + '</td></tr>';
+          const btnR = $('btn-retry-akun');
+          if (btnR) btnR.onclick = fetchAdminUsers;
+        }
       }
     } catch (e) {
-      if (body) body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">Gagal terhubung ke Apps Script.</td></tr>';
+      if (body) {
+        body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--danger);">'
+          + 'Gagal terhubung ke Apps Script: ' + esc((e && e.message) || 'Cek koneksi / URL /exec')
+          + '<div style="margin-top:8px;"><button type="button" class="btn btn-dark btn-sm" id="btn-retry-akun">Coba Lagi</button></div>'
+          + '</td></tr>';
+        const btnR = $('btn-retry-akun');
+        if (btnR) btnR.onclick = fetchAdminUsers;
+      }
     }
   }
 
@@ -411,8 +443,12 @@
     const body = $('admin-akun-body');
     if (!body) return;
     const list = Array.isArray(state.adminUsers) ? state.adminUsers : [];
-    if (!list.length) {
+    if (!list.length && !adminUsersLoadedOnce) {
       fetchAdminUsers();
+      return;
+    }
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">Belum ada akun di sheet USER MANAGER.</td></tr>';
       return;
     }
     body.innerHTML = list.map(u => {
