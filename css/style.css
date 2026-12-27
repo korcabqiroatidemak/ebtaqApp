@@ -1773,24 +1773,26 @@
       color: #ffffff;
     }
 
-    /* Sticky toolbar + header tabel pada Admin Monitoring */
+    /* 1 blok area render terkunci (pencarian + filter + legenda + header tabel) pada Admin Monitoring */
     .monitor-sticky-card {
       padding: 12px 14px;
+      display: flex;
+      flex-direction: column;
+      height: calc(100vh - 76px);
+      height: calc(100dvh - 76px);
+      overflow: hidden;
     }
     .monitor-sticky-toolbar {
-      position: sticky;
-      top: 58px;
-      z-index: 12;
+      flex: 0 0 auto;
       background: var(--surface);
       padding-top: 2px;
       padding-bottom: 6px;
       margin-bottom: 2px;
     }
     .monitor-table-wrap {
-      overflow-x: auto;
-      overflow-y: auto;
-      max-height: calc(100vh - 190px);
-      max-height: calc(100dvh - 190px);
+      flex: 1 1 auto;
+      min-height: 0;
+      overflow: auto;
       border-top: 1px solid var(--border);
     }
     .monitor-table-wrap thead th {
