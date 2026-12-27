@@ -784,13 +784,25 @@
     const subj = isAdmin ? $('hasil-subject-filter').value : state.session.level;
     const q = $('hasil-search').value.trim().toLowerCase();
     const nameMap = {};
-    (state.participants || []).forEach(p => { nameMap[p.id] = p.nama; });
+    const noUrutMap = {};
+    (state.participants || []).forEach(p => {
+      nameMap[p.id] = p.nama;
+      noUrutMap[p.id] = String(p.noUrut || '').trim();
+    });
     const visibleIds = new Set(getParticipantsForCurrentUser().map(p => p.id));
 
     const entries = Object.values(state.grades[subj] || {})
       .filter(r => isAdmin || visibleIds.has(r.id))
-      .map(r => Object.assign({}, r, { displayNama: r.nama || nameMap[r.id] || r.id }))
-      .filter(r => { if (!q) return true; const pm = state.participants.find(p => p.id === r.id); const noU = pm ? String(pm.noUrut || '').toLowerCase() : ''; return noU.includes(q) || String(r.displayNama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q); });
+      .map(r => Object.assign({}, r, {
+        displayNama: r.nama || nameMap[r.id] || r.id,
+        displayNoUrut: noUrutMap[r.id] || ''
+      }))
+      .filter(r => {
+        if (!q) return true;
+        return r.displayNoUrut.toLowerCase().includes(q) ||
+          String(r.displayNama).toLowerCase().includes(q) ||
+          String(r.id).toLowerCase().includes(q);
+      });
 
     const wrap = $('hasil-list');
     if (entries.length === 0) {
@@ -803,7 +815,7 @@
       .map(r => `
         <div class="participant-card" data-id="${esc(r.id)}" data-subj="${esc(subj)}">
           <div class="p-meta">
-            <div class="p-name">${esc(r.displayNama)}</div>
+            <div class="p-name">${r.displayNoUrut ? `<span style="color:var(--gold); font-variant-numeric:tabular-nums; margin-right:6px;">#${esc(r.displayNoUrut)}</span>` : ''}${esc(r.displayNama)}</div>
             <div class="p-sub">${esc(r.id)} • <span class="badge ${r.status === 'FREE' ? 'badge-green' : (isInProgressStatus(r.status) ? 'badge-gold' : 'badge-red')}">${r.status === 'FREE' ? '✓ Selesai' : (isInProgressStatus(r.status) ? '⏳ Sedang Ujian' : '↻ Ulang')}</span></div>
           </div>
           <div class="score-pill graded">${Number(r.total).toFixed(2)}</div>
