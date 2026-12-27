@@ -238,25 +238,51 @@
           </button>
         </div>
 
-        <div class="stat-grid">
-          <div class="stat-box">
-            <div class="stat-label">Sudah Diuji</div>
-            <div id="stat-graded" class="stat-value">0</div>
-          </div>
-          <div class="stat-box">
-            <div class="stat-label">Total Peserta</div>
-            <div id="stat-total" class="stat-value" style="color:var(--text);">0</div>
-          </div>
-        </div>
-
-        <div class="card">
-          <div class="row-between">
+        <div class="card" style="padding:14px 16px;">
+          <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin-bottom:10px;">
             <div>
-              <div style="font-size:13px; font-weight:700;">Rata-rata Nilai Mapel</div>
-              <div id="home-avg-sub" style="font-size:12px; color:var(--muted); margin-top:2px;">Skala maksimal 9.0</div>
+              <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.4px;">Progres Ujian</div>
+              <div style="font-size:26px; font-weight:800; line-height:1.1; margin-top:2px;">
+                <span id="stat-graded" style="color:var(--gold);">0</span>
+                <span style="font-size:14px; color:var(--muted); font-weight:600;"> / <span id="stat-total">0</span> peserta</span>
+              </div>
             </div>
-            <div id="stat-avg" style="font-size:24px; font-weight:800; color:var(--gold);">-</div>
+            <div style="text-align:right;">
+              <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Belum Diuji</div>
+              <div id="stat-ungraded" style="font-size:20px; font-weight:800; color:var(--text); line-height:1.1; margin-top:2px;">0</div>
+            </div>
           </div>
+          <div style="height:8px; background:var(--surface-2); border-radius:999px; overflow:hidden; border:1px solid var(--border); margin-bottom:12px;">
+            <div id="stat-progress-bar" style="height:100%; width:0%; background:var(--gold); border-radius:999px; transition:width 0.3s ease;"></div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:8px;">
+            <div style="background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:10px; padding:9px 8px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Lulus</div>
+              <div id="stat-pass" style="font-size:20px; font-weight:800; color:#4ade80; margin-top:2px;">0</div>
+            </div>
+            <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:9px 8px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Tdk Lulus</div>
+              <div id="stat-fail" style="font-size:20px; font-weight:800; color:#f87171; margin-top:2px;">0</div>
+            </div>
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 8px; text-align:center;">
+              <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Tanpa Ket.</div>
+              <div id="stat-tk" style="font-size:20px; font-weight:800; color:var(--muted); margin-top:2px;">0</div>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:11px; color:var(--muted); font-weight:700;">Maksimal</span>
+              <span id="stat-max" style="font-size:19px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums;">-</span>
+            </div>
+            <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center;">
+              <span style="font-size:11px; color:var(--muted); font-weight:700;">Rata-rata</span>
+              <span id="stat-avg" style="font-size:19px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums;">-</span>
+            </div>
+          </div>
+
+          <div id="home-avg-sub" style="font-size:11px; color:var(--muted); margin-top:9px; text-align:center;">Skala maksimal 9.0 • KKM ≥ 6.0</div>
         </div>
 
         <div id="offline-queue-card" class="card hidden" style="border-color:rgba(245,158,11,0.5);">

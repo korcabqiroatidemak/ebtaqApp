@@ -375,34 +375,67 @@
     const totalParticipants = visibleParticipants.length;
     let gradedCount = 0;
     let sum = 0;
-
+    let passCount = 0;
+    let failCount = 0;
+    let maxScore = -1;
     let avgDenominator = 0;
+    const PASS_MIN = 6.0;
+
     if (isAdmin) {
       visibleParticipants.forEach(p => {
         let allDone = true;
+        let anyFail = false;
         SUBJECT_NAMES.forEach(s => {
           const g = getGrade(s, p.id);
           if (g) {
-            sum += Number(g.total) || 0;
+            const sc = Number(g.total) || 0;
+            sum += sc;
             avgDenominator++;
-            if (g.status !== 'FREE') allDone = false;
+            if (g.status === 'FREE') {
+              if (sc > maxScore) maxScore = sc;
+              if (sc < PASS_MIN) anyFail = true;
+            } else {
+              allDone = false;
+            }
           } else {
             allDone = false;
           }
         });
-        if (allDone) gradedCount++;
+        if (allDone) {
+          gradedCount++;
+          if (anyFail) failCount++;
+          else passCount++;
+        }
       });
-      $('home-avg-sub').textContent = 'Rata-rata gabungan semua mata uji';
+      $('home-avg-sub').textContent = 'Ringkasan gabungan semua mata uji (KKM ≥ 6.0)';
     } else {
       const vals = Object.values(state.grades[subj] || {}).filter(v => visibleIds.has(v.id));
       gradedCount = vals.length;
-      vals.forEach(v => { sum += Number(v.total) || 0; });
-      avgDenominator = gradedCount;
-      $('home-avg-sub').textContent = 'Mata uji ' + subj + ' • ' + waveLabel + ' (maks. 9.0)';
+      vals.forEach(v => {
+        const sc = Number(v.total) || 0;
+        if (v.status === 'FREE') {
+          sum += sc;
+          avgDenominator++;
+          if (sc > maxScore) maxScore = sc;
+          if (sc >= PASS_MIN) passCount++;
+          else failCount++;
+        }
+      });
+      $('home-avg-sub').textContent = 'Mata uji ' + subj + ' • ' + waveLabel + ' (KKM ≥ 6.0 • maks. 9.0)';
     }
+
+    const ungradedCount = Math.max(0, totalParticipants - gradedCount);
+    const tkCount = Math.max(0, totalParticipants - passCount - failCount);
+    const pct = totalParticipants > 0 ? Math.min(100, Math.round((gradedCount / totalParticipants) * 100)) : 0;
 
     $('stat-graded').textContent = gradedCount;
     $('stat-total').textContent = totalParticipants;
+    if ($('stat-ungraded')) $('stat-ungraded').textContent = ungradedCount;
+    if ($('stat-progress-bar')) $('stat-progress-bar').style.width = pct + '%';
+    if ($('stat-pass')) $('stat-pass').textContent = passCount;
+    if ($('stat-fail')) $('stat-fail').textContent = failCount;
+    if ($('stat-tk')) $('stat-tk').textContent = tkCount;
+    if ($('stat-max')) $('stat-max').textContent = maxScore >= 0 ? maxScore.toFixed(2) : '-';
     $('stat-avg').textContent = avgDenominator > 0 ? (sum / avgDenominator).toFixed(2) : '-';
 
     const qCard = $('offline-queue-card');
