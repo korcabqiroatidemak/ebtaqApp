@@ -474,7 +474,7 @@
       return `
         <div class="participant-card ${lockedOther ? 'locked-other' : ''}" data-id="${esc(p.id)}" data-busy="${esc(busyAt || '')}">
           <div class="p-meta">
-            <div class="p-name">${esc(p.nama)}</div>
+            <div class="p-name">${p.noUrut ? `<span style="color:var(--gold); font-variant-numeric:tabular-nums; margin-right:6px;">#${esc(p.noUrut)}</span>` : ''}${esc(p.nama)}</div>
             <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${p.beritaAcara ? ' • <b style="color:#fde68a;">Ada Berita Acara</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
           </div>
           ${pillHtml}
