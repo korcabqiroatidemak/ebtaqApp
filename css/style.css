@@ -1729,3 +1729,46 @@
       border-top: 1px solid var(--border);
       background: var(--surface);
     }
+
+    /* Grouping header per Lembaga di Admin Monitoring */
+    .monitor-group-row td {
+      background: #0d0d10;
+      border-top: 1px solid var(--border);
+      border-bottom: 1px solid var(--border);
+      padding: 8px 12px;
+      font-size: 12px;
+      letter-spacing: 0.2px;
+      position: sticky;
+      left: 0;
+    }
+    .monitor-group-title {
+      font-weight: 800;
+      color: var(--text);
+      text-transform: uppercase;
+    }
+    .monitor-group-count {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      min-width: 22px;
+      height: 19px;
+      padding: 0 6px;
+      margin-left: 8px;
+      border-radius: 5px;
+      background: #4b5563;
+      color: #f9fafb;
+      font-size: 11px;
+      font-weight: 700;
+      vertical-align: middle;
+    }
+    :root[data-theme="light"] .monitor-group-row td {
+      background: #e2e8f0;
+      border-color: #cbd5e1;
+    }
+    :root[data-theme="light"] .monitor-group-title {
+      color: #0f172a;
+    }
+    :root[data-theme="light"] .monitor-group-count {
+      background: #00acc1;
+      color: #ffffff;
+    }

@@ -78,45 +78,74 @@
       return;
     }
 
-    mBody.innerHTML = rows.map((p, idx) => {
-      let allFree = true;
-      let anyFail = false;
-      let anyProses = false;
+    // Kelompokkan berdasarkan Asal Lembaga (dengan pembatas & jumlah peserta seperti AppSheet)
+    const groups = new Map();
+    rows.forEach(p => {
+      const key = String(p.lembaga || '').trim() || 'Tanpa Lembaga';
+      if (!groups.has(key)) groups.set(key, []);
+      groups.get(key).push(p);
+    });
+    const sortedGroupNames = Array.from(groups.keys()).sort((a, b) => a.localeCompare(b, 'id'));
 
-      const cellsHtml = cols.map(subj => {
-        const g = getGrade(subj, p.id);
-        if (!g) {
-          allFree = false;
-          return `<td class="matrix-cell st-empty" data-id="${esc(p.id)}" data-subj="${subj}" title="Belum diuji — klik untuk input">–</td>`;
-        }
-        const score = Number(g.total) || 0;
-        if (g.status !== 'FREE') {
-          allFree = false;
-          anyProses = true;
-          return `<td class="matrix-cell st-proses" data-id="${esc(p.id)}" data-subj="${subj}" title="Sedang ujian ${subj}">⏳ ${score.toFixed(2)}</td>`;
-        }
-        if (score < PASS_MIN) {
-          anyFail = true;
-          return `<td class="matrix-cell st-fail" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — di bawah KKM 6.0">✕ ${score.toFixed(2)}</td>`;
-        }
-        return `<td class="matrix-cell st-pass" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — Lulus">✓ ${score.toFixed(2)}</td>`;
-      }).join('');
+    const htmlParts = [];
+    sortedGroupNames.forEach(lembName => {
+      const members = groups.get(lembName).slice().sort((a, b) => {
+        const na = parseInt(a.noUrut, 10);
+        const nb = parseInt(b.noUrut, 10);
+        if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+        return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+      });
 
-      let statusCell = '<td class="matrix-cell st-empty">–</td>';
-      if (anyProses) statusCell = '<td class="matrix-cell st-proses">⏳ Ujian</td>';
-      else if (allFree && anyFail) statusCell = '<td class="matrix-cell st-fail">✕ TL</td>';
-      else if (allFree) statusCell = '<td class="matrix-cell st-pass">✓ L</td>';
-
-      return `<tr>
-        <td style="text-align:center; color:var(--muted);">${idx + 1}</td>
-        <td>
-          <div style="font-weight:700;">${esc(p.nama)}</div>
-          <div style="font-size:10.5px; color:var(--muted);">${esc(p.gelombang)} • ${esc(p.shift)}</div>
+      htmlParts.push(`<tr class="monitor-group-row">
+        <td colspan="11">
+          <span class="monitor-group-title">${esc(lembName)}</span>
+          <span class="monitor-group-count">${members.length}</span>
         </td>
-        ${cellsHtml}
-        ${statusCell}
-      </tr>`;
-    }).join('');
+      </tr>`);
+
+      members.forEach(p => {
+        let allFree = true;
+        let anyFail = false;
+        let anyProses = false;
+
+        const cellsHtml = cols.map(subj => {
+          const g = getGrade(subj, p.id);
+          if (!g) {
+            allFree = false;
+            return `<td class="matrix-cell st-empty" data-id="${esc(p.id)}" data-subj="${subj}" title="Belum diuji — klik untuk input">–</td>`;
+          }
+          const score = Number(g.total) || 0;
+          if (g.status !== 'FREE') {
+            allFree = false;
+            anyProses = true;
+            return `<td class="matrix-cell st-proses" data-id="${esc(p.id)}" data-subj="${subj}" title="Sedang ujian ${subj}">⏳ ${score.toFixed(2)}</td>`;
+          }
+          if (score < PASS_MIN) {
+            anyFail = true;
+            return `<td class="matrix-cell st-fail" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — di bawah KKM 6.0">✕ ${score.toFixed(2)}</td>`;
+          }
+          return `<td class="matrix-cell st-pass" data-id="${esc(p.id)}" data-subj="${subj}" title="Selesai — Lulus">✓ ${score.toFixed(2)}</td>`;
+        }).join('');
+
+        let statusCell = '<td class="matrix-cell st-empty">–</td>';
+        if (anyProses) statusCell = '<td class="matrix-cell st-proses">⏳ Ujian</td>';
+        else if (allFree && anyFail) statusCell = '<td class="matrix-cell st-fail">✕ TL</td>';
+        else if (allFree) statusCell = '<td class="matrix-cell st-pass">✓ L</td>';
+
+        const bioNo = String(p.noUrut || '').trim() || '–';
+        htmlParts.push(`<tr>
+          <td style="text-align:center; color:var(--muted); font-variant-numeric:tabular-nums;">${esc(bioNo)}</td>
+          <td>
+            <div style="font-weight:700;">${esc(p.nama)}</div>
+            <div style="font-size:10.5px; color:var(--muted);">${esc(p.gelombang)} • ${esc(p.shift)}</div>
+          </td>
+          ${cellsHtml}
+          ${statusCell}
+        </tr>`);
+      });
+    });
+
+    mBody.innerHTML = htmlParts.join('');
 
     mBody.querySelectorAll('.matrix-cell[data-id]').forEach(td => {
       td.addEventListener('click', () => {
