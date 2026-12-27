@@ -340,6 +340,7 @@
 
     const allRows = collectSedangUjianEntries();
     updateSedangUjianBadge();
+    renderAdminBeritaAcaraCard();
 
     const perSubj = {};
     SUBJECT_NAMES.forEach(s => { perSubj[s] = 0; });
@@ -492,6 +493,85 @@
       toast('Gagal terhubung ke server saat reset.');
     }
     renderAdminSedangUjian();
+  }
+
+
+  function renderAdminBeritaAcaraCard() {
+    const body = $('admin-ba-body');
+    const countEl = $('admin-ba-count');
+    const waveEl = $('admin-ba-wave-label');
+    if (!body) return;
+
+    const activeWave = String(state.activeWave || '').trim().toLowerCase();
+    if (waveEl) waveEl.textContent = state.activeWave ? state.activeWave : 'Semua Gelombang';
+
+    const list = (state.participants || []).filter(p => {
+      if (!p || !String(p.beritaAcara || '').trim()) return false;
+      if (!activeWave) return true;
+      return String(p.gelombang || '').trim().toLowerCase() === activeWave;
+    }).sort((a, b) => {
+      const na = parseInt(a.noUrut, 10);
+      const nb = parseInt(b.noUrut, 10);
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+      return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+    });
+
+    if (countEl) countEl.textContent = list.length + ' peserta';
+
+    if (!list.length) {
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">Tidak ada peserta dengan Berita Acara di gelombang aktif.</td></tr>';
+      return;
+    }
+
+    const PASS_MIN = 6.0;
+    body.innerHTML = list.map(p => {
+      const pid = String(p.id);
+      let doneCount = 0;
+      let failSubjs = [];
+      let lowestSubj = SUBJECT_NAMES[0];
+      let lowestScore = 999;
+
+      SUBJECT_NAMES.forEach(s => {
+        const g = getGrade(s, pid);
+        if (g) {
+          const sc = Number(g.total) || 0;
+          if (sc < lowestScore) { lowestScore = sc; lowestSubj = s; }
+          if (g.status === 'FREE') doneCount++;
+          if (sc > 0 && sc < PASS_MIN) failSubjs.push(s + ' (' + sc.toFixed(2) + ')');
+        }
+      });
+
+      const statusHtml = failSubjs.length
+        ? `<div style="color:#f87171; font-weight:800; font-size:12px;">${doneCount}/8 • ${failSubjs.length} merah</div><div style="font-size:11px; color:#fca5a5;">${esc(failSubjs.join(', '))}</div>`
+        : (doneCount === SUBJECT_NAMES.length
+          ? `<span style="color:#4ade80; font-weight:800; font-size:12px;">✓ 8/8 Lulus</span>`
+          : `<span style="color:var(--muted); font-weight:700; font-size:12px;">${doneCount}/8 selesai</span>`);
+
+      const baText = String(p.beritaAcara || '').trim();
+      const isRem = /remidial|remedial|mengulang|wajib\s*lulus/i.test(baText);
+
+      return `<tr>
+        <td style="text-align:center; font-weight:700; color:var(--gold); white-space:nowrap;">${esc(p.noUrut || '–')}</td>
+        <td>
+          <div style="font-weight:700;">${esc(p.nama)}</div>
+          <div style="font-size:11.5px; color:var(--muted);">${esc(p.id)}${p.lembaga ? ' • ' + esc(p.lembaga) : ''}</div>
+        </td>
+        <td>
+          <span class="badge" style="white-space:normal; text-align:left; background:${isRem ? 'rgba(239,68,68,0.18)' : 'rgba(249,115,22,0.18)'}; color:${isRem ? '#fecaca' : '#fdba74'}; border:1px solid ${isRem ? 'rgba(248,113,113,0.55)' : 'rgba(249,115,22,0.45)'};">${esc(baText)}</span>
+        </td>
+        <td>${statusHtml}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:5px 10px; font-size:11.5px;" data-ba-edit="${esc(pid)}" data-ba-subj="${esc(lowestSubj)}">✎ Koreksi</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    body.querySelectorAll('[data-ba-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.session && state.session.level === 'ADMIN') state.activeSubject = btn.dataset.baSubj;
+        openGrading(btn.dataset.baEdit);
+      });
+    });
   }
 
   function renderAdminLembaga() {

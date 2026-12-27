@@ -511,7 +511,7 @@
         <div class="participant-card ${lockedOther ? 'locked-other' : ''}" data-id="${esc(p.id)}" data-busy="${esc(busyAt || '')}">
           <div class="p-meta">
             <div class="p-name">${p.noUrut ? `<span style="color:var(--gold); font-variant-numeric:tabular-nums; margin-right:6px;">#${esc(p.noUrut)}</span>` : ''}${esc(p.nama)}</div>
-            <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${p.beritaAcara ? ' • <b style="color:#fde68a;">Ada Berita Acara</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
+            <div class="p-sub">${esc(p.id)} • ${esc(p.shift)}${cleanBeritaAcara(p.beritaAcara) ? ' • <b style="color:#fb923c;">⚠ ' + esc(cleanBeritaAcara(p.beritaAcara)) + '</b>' : ''}${isAdmin ? '<br>' + esc(p.lembaga) : ''}</div>
           </div>
           ${pillHtml}
         </div>
@@ -580,10 +580,7 @@
         <div style="font-size:12px; color:var(--muted); margin-top:4px;">${esc(student.lp)} • ${esc(student.gelombang)} (${esc(student.shift)})</div>
         ${state.session && state.session.level === 'ADMIN' ? '<div style="font-size:12px; color:var(--muted); margin-top:2px;">' + esc(student.lembaga) + '</div>' : ''}
       </div>
-      <div class="ba-alert" style="margin-top:12px; text-align:left;">
-        <div style="font-weight:800; text-transform:uppercase; font-size:10.5px; letter-spacing:0.4px; margin-bottom:3px;">Berita Acara / Kondisi Peserta</div>
-        <div>${student.beritaAcara ? esc(student.beritaAcara) : 'Tidak ada catatan khusus.'}</div>
-      </div>
+      ${cleanBeritaAcara(student.beritaAcara) ? `<div class="ba-alert" style="margin-top:12px; text-align:center; font-weight:800; font-size:13px; padding:9px 12px; border-radius:10px; ${isRemedialBeritaAcara(student.beritaAcara) ? 'background:rgba(239,68,68,0.2); border:1px solid rgba(248,113,113,0.75); color:#fecaca;' : 'background:rgba(249,115,22,0.2); border:1px solid rgba(251,146,60,0.7); color:#ffedd5;'}">⚠ ${esc(cleanBeritaAcara(student.beritaAcara))}</div>` : ''}
     `;
 
     // Default setiap indikator adalah NILAI SEMPURNA (item.max)
@@ -664,8 +661,52 @@
     return Math.min(9, Number(sum.toFixed(2)));
   }
 
+  function cleanBeritaAcara(text) {
+    const s = String(text || '').trim();
+    if (!s) return '';
+    if (/^(-+|–|—|normal|sehat|nihil|kosong|tidak ada|tdk ada|no|none|n\/a|0|\.+)$/i.test(s)) return '';
+    return s;
+  }
+
+  function isRemedialBeritaAcara(text) {
+    return /remidial|remedial|mengulang|wajib\s*lulus/i.test(cleanBeritaAcara(text));
+  }
+
   function updateTotalDisplay() {
-    $('grade-total-display').textContent = calcDraftTotal().toFixed(2);
+    const total = calcDraftTotal();
+    $('grade-total-display').textContent = total.toFixed(2);
+    const warnEl = $('grade-ba-bottom-warning');
+    if (!warnEl) return;
+    const student = state.participants.find(p => p.id === state.activeStudentId);
+    const ba = student ? cleanBeritaAcara(student.beritaAcara) : '';
+    if (!ba) {
+      warnEl.classList.add('hidden');
+      warnEl.textContent = '';
+      return;
+    }
+    const isRem = isRemedialBeritaAcara(ba);
+    const belowKkm = total < 6.0;
+    warnEl.classList.remove('hidden');
+    if (isRem && belowKkm) {
+      warnEl.style.background = 'rgba(239,68,68,0.18)';
+      warnEl.style.border = '1px solid rgba(248,113,113,0.75)';
+      warnEl.style.borderLeft = '4px solid #ef4444';
+      warnEl.style.color = '#fecaca';
+      warnEl.style.textAlign = 'center';
+      warnEl.textContent = '⚠ ' + ba + ' (Nilai < 6.00)';
+    } else if (isRem) {
+      warnEl.style.background = 'rgba(249,115,22,0.18)';
+      warnEl.style.border = '1px solid rgba(251,146,60,0.65)';
+      warnEl.style.borderLeft = '4px solid #f97316';
+      warnEl.style.color = '#ffedd5';
+      warnEl.textContent = '⚠ ' + ba;
+    } else {
+      warnEl.style.background = 'rgba(249,115,22,0.14)';
+      warnEl.style.border = '1px solid rgba(251,146,60,0.5)';
+      warnEl.style.borderLeft = '4px solid #f97316';
+      warnEl.style.color = '#ffedd5';
+      warnEl.textContent = '⚠ ' + ba;
+    }
   }
 
   async function saveCurrentGrade(overrideStatus, silent) {
@@ -1463,4 +1504,3 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
-

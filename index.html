@@ -406,6 +406,8 @@
               </div>
             </div>
 
+            <div id="grade-ba-bottom-warning" class="hidden" style="border-radius:12px; padding:10px 12px; margin-bottom:8px; font-size:12.5px; line-height:1.4; font-weight:700;"></div>
+
             <div class="total-sticky">
               <div>
                 <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Total Nilai</div>
@@ -554,6 +556,30 @@
                 </tr>
               </thead>
               <tbody id="admin-sedang-body"></tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="card" style="margin-top:14px; border-color:rgba(249,115,22,0.45);">
+          <div class="row-between" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:14px; font-weight:800; color:#fb923c;">Peserta dengan Berita Acara</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Gelombang aktif (<span id="admin-ba-wave-label">-</span>) — periksa &amp; koreksi sebelum unduh CSV kelulusan.</div>
+            </div>
+            <span id="admin-ba-count" class="badge" style="background:rgba(249,115,22,0.18); color:#fdba74; border:1px solid rgba(249,115,22,0.45);">0 peserta</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th style="width:48px; text-align:center;">No</th>
+                  <th>Peserta</th>
+                  <th>Berita Acara</th>
+                  <th>Status 8 Mapel</th>
+                  <th style="width:100px; text-align:center;">Aksi</th>
+                </tr>
+              </thead>
+              <tbody id="admin-ba-body"></tbody>
             </table>
           </div>
         </div>
