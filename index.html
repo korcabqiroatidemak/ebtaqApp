@@ -457,32 +457,6 @@
 
         <div id="rekap-cards" class="stat-grid" style="grid-template-columns:repeat(auto-fit,minmax(145px,1fr));"></div>
 
-        <div class="card">
-          <div class="row-between" style="flex-wrap:wrap; gap:6px; margin-bottom:10px;">
-            <div>
-              <div style="font-size:13.5px; font-weight:800;">Ringkasan per Mata Uji</div>
-              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Mengikuti Filter &amp; Gelombang aktif • Klik angka untuk melihat daftar peserta.</div>
-            </div>
-            <span id="rekap-summary-total" class="badge badge-gold">0 peserta</span>
-          </div>
-          <div class="table-wrap">
-            <table>
-              <thead>
-                <tr>
-                  <th>Mata Uji</th>
-                  <th style="text-align:center;">Sudah</th>
-                  <th style="text-align:center;">Sedang</th>
-                  <th style="text-align:center;">Belum</th>
-                  <th style="text-align:center;">Tanpa Ket.</th>
-                  <th style="text-align:center;">Rata-rata</th>
-                  <th style="text-align:center;">Maks</th>
-                </tr>
-              </thead>
-              <tbody id="rekap-table-body"></tbody>
-            </table>
-          </div>
-        </div>
-
         <div class="card monitor-sticky-card">
           <div class="monitor-sticky-toolbar">
           <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
@@ -506,15 +480,15 @@
                 <tr>
                   <th style="width:42px; text-align:center;">No</th>
                   <th>Nama Lengkap</th>
-                  <th style="text-align:center;">N. FSH</th>
-                  <th style="text-align:center;">N. TRL</th>
-                  <th style="text-align:center;">N. GRB</th>
-                  <th style="text-align:center;">N. TJW</th>
-                  <th style="text-align:center;">N. DDH</th>
-                  <th style="text-align:center;">N. SSP</th>
-                  <th style="text-align:center;">N. SLT</th>
-                  <th style="text-align:center;">N. WDL</th>
-                  <th style="text-align:center;">L / TL</th>
+                  <th style="text-align:center;">N. FSH<div id="mon-cnt-Fashohah" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. TRL<div id="mon-cnt-Tartil" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. GRB<div id="mon-cnt-Gharib" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. TJW<div id="mon-cnt-Tajwid" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. DDH<div id="mon-cnt-DDH" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. SSP<div id="mon-cnt-SSP" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. SLT<div id="mon-cnt-Sholat" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">N. WDL<div id="mon-cnt-Wudhu" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th style="text-align:center;">L / TL<div id="mon-cnt-ALL" style="font-size:10px; font-weight:700; color:#4ade80; margin-top:2px; white-space:nowrap;">(0/0)</div></th>
                 </tr>
               </thead>
               <tbody id="monitor-matrix-body"></tbody>
@@ -522,6 +496,32 @@
           </div>
         </div>
 
+
+        <div class="card">
+          <div class="row-between" style="flex-wrap:wrap; gap:6px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:13.5px; font-weight:800;">Ringkasan per Mata Uji</div>
+              <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Mengikuti Filter aktif • Klik angka untuk melihat daftar peserta.</div>
+            </div>
+            <span id="rekap-summary-total" class="badge badge-gold">0 peserta</span>
+          </div>
+          <div class="table-wrap">
+            <table>
+              <thead>
+                <tr>
+                  <th>Mata Uji</th>
+                  <th style="text-align:center;">Sudah</th>
+                  <th style="text-align:center;">Sedang</th>
+                  <th style="text-align:center;">Belum</th>
+                  <th style="text-align:center;">Tanpa Ket.</th>
+                  <th style="text-align:center;">Rata-rata</th>
+                  <th style="text-align:center;">Maks</th>
+                </tr>
+              </thead>
+              <tbody id="rekap-table-body"></tbody>
+            </table>
+          </div>
+        </div>
       </section>
 
 

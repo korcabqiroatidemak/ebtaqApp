@@ -89,7 +89,8 @@
     });
 
     const summaryTotalEl = $('rekap-summary-total');
-    if (summaryTotalEl) summaryTotalEl.textContent = rows.length + ' peserta';
+    const hasActiveFilter = PESERTA_FILTER_DEFS.some(d => pesertaFilterState[d.key].size > 0);
+    if (summaryTotalEl) summaryTotalEl.textContent = rows.length + ' peserta' + (hasActiveFilter ? ' (Filter)' : ' (Semua)');
 
     // Definisi Tanpa Keterangan (TK): seluruh 8 mapel belum ada nilai atau semuanya 0
     const tkSet = new Set();
@@ -151,6 +152,8 @@
 
       bucketsBySubj[s] = b;
       totalFree += b.sudah.length;
+      const thCntEl = $('mon-cnt-' + s);
+      if (thCntEl) thCntEl.textContent = '(' + b.sudah.length + '/' + rows.length + ')';
       const sum = freeScores.reduce((a, v) => a + v, 0);
       const avg = freeScores.length ? (sum / freeScores.length).toFixed(2) : '-';
       const max = freeScores.length ? Math.max(...freeScores).toFixed(2) : '-';
@@ -178,6 +181,9 @@
     });
 
     const slotPct = totalSlots ? Math.round((totalFree / totalSlots) * 100) : 0;
+    const thAllEl = $('mon-cnt-ALL');
+    if (thAllEl) thAllEl.textContent = '(' + pesertaSelesai + '/' + rows.length + ')';
+
     $('rekap-cards').innerHTML = `
       <div class="stat-box">
         <div class="stat-label">Progres Mapel (${slotPct}%)</div>
