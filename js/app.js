@@ -1135,7 +1135,7 @@
       const minScore = scoreVals.filter(v => v !== '').length
         ? Math.min(...scoreVals.filter(v => v !== '').map(v => parseFloat(String(v).replace(',', '.'))))
         : 0;
-      const ltl = count === scoreMap.length ? (minScore >= 6.0 ? 'L' : 'TL') : (count > 0 ? 'TL' : '');
+      const ltl = (count === 0 || sum === 0) ? 'x' : (count === scoreMap.length ? (minScore >= 6.0 ? 'L' : 'TL') : 'TL');
 
       let imgThumb = p.foto || '';
       const mOpen = imgThumb.match(/id=([a-zA-Z0-9_-]+)/);
