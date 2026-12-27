@@ -40,12 +40,12 @@ const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbygJdga-YClLAKK
     Tajwid: [1,2,3,4,5,6,7,8,9].map(n => ({ key: 'Soal ' + n, label: 'Soal ' + n, opts: [0, 0.5, 1] })),
     DDH: [1,2,3,4,5,6,7,8,9].map(n => ({ key: 'Soal ' + n, label: 'Soal ' + n, opts: [0, 0.5, 1] })),
     SSP: [
-      { key: '1 Fatihah', label: '1 Fatihah', opts: [0, 0.5, 1, 1.5] },
-      { key: 'Surat Pilihan 1', label: 'Surat Pilihan 1', opts: [0, 0.5, 1, 1.5] },
-      { key: 'Surat Pilihan 2', label: 'Surat Pilihan 2', opts: [0, 0.5, 1, 1.5] },
-      { key: 'Melanjutkan', label: 'Melanjutkan', opts: [0, 0.5, 1, 1.5] },
-      { key: 'Awal-Akhir', label: 'Awal-Akhir', opts: [0, 0.5, 1, 1.5] },
-      { key: 'Tebak Nama', label: 'Tebak Nama', opts: [0, 0.5, 1, 1.5] }
+      { key: '1 Fatihah', label: '1 Fatihah', opts: [0, 0.5, 1, 1.5, 2] },
+      { key: 'Surat Pilihan 1', label: 'Surat Pilihan 1', opts: [0, 0.5, 1, 1.5, 2] },
+      { key: 'Surat Pilihan 2', label: 'Surat Pilihan 2', opts: [0, 0.5, 1, 1.5, 2] },
+      { key: 'Melanjutkan', label: 'Melanjutkan', opts: [0, 0.5, 1] },
+      { key: 'Awal-Akhir', label: 'Awal-Akhir', opts: [0, 0.5, 1] },
+      { key: 'Tebak Nama', label: 'Tebak Nama', opts: [0, 0.5, 1] }
     ],
     Sholat: [
       { key: 'NIAT', label: 'NIAT', opts: [0, 0.5, 1] },
