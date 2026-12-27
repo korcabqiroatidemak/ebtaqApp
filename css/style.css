@@ -538,15 +538,44 @@
       border: 2px solid var(--gold);
       border-radius: 16px;
       overflow: hidden;
-      min-height: 260px;
+      min-height: 240px;
+      max-height: min(56vh, 420px);
+      max-height: min(56dvh, 420px);
       display: flex;
       align-items: center;
       justify-content: center;
       position: relative;
-      margin-bottom: 12px;
+      margin: 0 auto 12px;
     }
-    #qr-reader { width: 100%; }
-    #qr-reader video { border-radius: 12px; width: 100% !important; object-fit: cover; }
+    #qr-reader {
+      width: 100%;
+      max-height: inherit;
+      overflow: hidden;
+    }
+    #qr-reader video {
+      border-radius: 12px;
+      width: 100% !important;
+      height: auto !important;
+      max-height: min(56vh, 420px) !important;
+      max-height: min(56dvh, 420px) !important;
+      object-fit: cover;
+      display: block;
+    }
+    #qr-shaded-region {
+      box-sizing: border-box !important;
+    }
+    @media (orientation: landscape) and (max-height: 900px) {
+      .qr-box {
+        max-width: 560px;
+        min-height: 220px;
+        max-height: calc(100vh - 230px);
+        max-height: calc(100dvh - 230px);
+      }
+      #qr-reader video {
+        max-height: calc(100vh - 230px) !important;
+        max-height: calc(100dvh - 230px) !important;
+      }
+    }
 
     /* SCORING FORM */
     .rubric-row {

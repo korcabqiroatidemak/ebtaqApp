@@ -38,7 +38,14 @@
 
       state.qrScanner.start(
         { facingMode: 'environment' },
-        { fps: 10, qrbox: { width: 220, height: 220 } },
+        {
+          fps: 10,
+          qrbox: (viewfinderWidth, viewfinderHeight) => {
+            const minEdge = Math.min(viewfinderWidth, viewfinderHeight);
+            const size = Math.max(150, Math.min(240, Math.floor(minEdge * 0.65)));
+            return { width: size, height: size };
+          }
+        },
         decodedText => {
           stopQrScanner();
           handleScannedCode(decodedText);
@@ -94,3 +101,4 @@
     toast('Peserta ditemukan: ' + found.nama);
     openGrading(found.id);
   }
+
