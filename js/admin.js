@@ -828,3 +828,319 @@
       monitorPollTimer = null;
     }
   }
+
+
+  // ==================== ADMIN: SUNTIK NILAI MASSAL (NUMPAD SPEED) ====================
+  const suntikState = {
+    mapel: '',
+    mode: 'boost',
+    selected: null,
+    queue: [],
+    bound: false
+  };
+
+  function konversiNilaiSuntik(raw) {
+    const num = parseFloat(String(raw || '').replace(',', '.'));
+    if (!Number.isFinite(num)) return null;
+    if (num >= 1 && num <= 3) return 4;
+    if (num > 10) return Number((num / 10).toFixed(2));
+    return Number(num.toFixed(2));
+  }
+
+  function renderAdminSuntik() {
+    bindSuntikEvents();
+    const dash = $('suntik-dashboard');
+    const wrap = $('suntik-form-wrap');
+    if (!dash || !wrap) return;
+
+    const grid = $('suntik-grid-mapel');
+    if (grid) {
+      grid.innerHTML = SUBJECT_NAMES.map(m => `
+        <button type="button" class="admin-menu-card" data-suntik-mapel="${esc(m)}" style="text-align:center; padding:16px 12px; display:flex; flex-direction:column; align-items:center; gap:8px;">
+          <div class="admin-menu-icon" style="margin:0; font-weight:800; font-size:17px;">${esc(m.charAt(0))}</div>
+          <div class="admin-menu-title" style="font-size:13.5px; margin:0;">${esc(m)}</div>
+        </button>
+      `).join('');
+      grid.querySelectorAll('[data-suntik-mapel]').forEach(btn => {
+        btn.onclick = () => openSuntikMapel(btn.dataset.suntikMapel);
+      });
+    }
+
+    if (suntikState.mapel) {
+      dash.classList.add('hidden');
+      wrap.classList.remove('hidden');
+      $('suntik-badge-mapel').textContent = suntikState.mapel;
+      renderSuntikQueue();
+    } else {
+      dash.classList.remove('hidden');
+      wrap.classList.add('hidden');
+    }
+  }
+
+  function openSuntikMapel(mapel) {
+    suntikState.mapel = mapel;
+    $('suntik-dashboard')?.classList.add('hidden');
+    $('suntik-form-wrap')?.classList.remove('hidden');
+    if ($('suntik-badge-mapel')) $('suntik-badge-mapel').textContent = mapel;
+    setSuntikMode(suntikState.mode || 'boost');
+  }
+
+  function setSuntikMode(mode) {
+    suntikState.mode = mode;
+    const tBoost = $('suntik-tab-boost');
+    const tSingle = $('suntik-tab-single');
+    const btnSingle = $('btn-suntik-single');
+    const colQ = $('suntik-col-queue');
+
+    if (tBoost) tBoost.className = 'btn btn-sm ' + (mode === 'boost' ? 'btn-gold' : 'btn-dark');
+    if (tSingle) tSingle.className = 'btn btn-sm ' + (mode === 'single' ? 'btn-gold' : 'btn-dark');
+    if (colQ) colQ.classList.toggle('hidden', mode !== 'boost');
+    if (btnSingle) btnSingle.classList.toggle('hidden', mode !== 'single');
+
+    resetSuntikInput();
+    renderSuntikQueue();
+    $('suntik-input-id')?.focus();
+  }
+
+  function resetSuntikInput() {
+    suntikState.selected = null;
+    if ($('suntik-input-id')) $('suntik-input-id').value = '';
+    if ($('suntik-input-nilai')) $('suntik-input-nilai').value = '';
+    $('suntik-feedback-box')?.classList.add('hidden');
+    if ($('suntik-konversi-preview')) {
+      $('suntik-konversi-preview').textContent = 'Aturan otomatis: 1–3 → 4 • > 10 → dibagi 10 • lainnya tetap.';
+    }
+  }
+
+  function handleSuntikIdEnter() {
+    const raw = ($('suntik-input-id')?.value || '').trim();
+    if (!raw) return;
+    const q = raw.toLowerCase();
+    const list = state.participants || [];
+
+    // 1. Cocokkan tepat No. Urut BIO
+    let match = list.find(p => String(p.noUrut || '').trim() === raw);
+    // 2. Cocokkan tepat ID Peserta
+    if (!match) match = list.find(p => String(p.id || '').trim().toLowerCase() === q);
+    // 3. Cocokkan akhiran ID Peserta unik
+    if (!match) {
+      const ends = list.filter(p => String(p.id || '').trim().toLowerCase().endsWith(q));
+      if (ends.length === 1) match = ends[0];
+      else if (ends.length > 1) {
+        toast('Ambigu: ada ' + ends.length + ' peserta dengan akhiran "' + raw + '". Ketik lebih spesifik.');
+        return;
+      }
+    }
+
+    if (!match) {
+      suntikState.selected = null;
+      $('suntik-feedback-box')?.classList.add('hidden');
+      toast('Peserta "' + raw + '" tidak ditemukan.');
+      return;
+    }
+
+    suntikState.selected = match;
+    if ($('suntik-feedback-nama')) {
+      $('suntik-feedback-nama').textContent = (match.noUrut ? '[No.' + match.noUrut + '] ' : '') + match.nama;
+    }
+    if ($('suntik-feedback-meta')) {
+      $('suntik-feedback-meta').textContent = match.id + ' • ' + (match.lembaga || '-') + ' • ' + (match.gelombang || '');
+    }
+    $('suntik-feedback-box')?.classList.remove('hidden');
+    $('suntik-input-nilai')?.focus();
+  }
+
+  function handleSuntikNilaiEnter() {
+    const rawNilai = ($('suntik-input-nilai')?.value || '').trim();
+    if (!rawNilai) return;
+    if (!suntikState.selected) {
+      toast('Cari dan pilih peserta dulu (tekan Enter di kolom ID).');
+      $('suntik-input-id')?.focus();
+      return;
+    }
+    const konv = konversiNilaiSuntik(rawNilai);
+    if (konv === null) {
+      toast('Nilai tidak valid.');
+      return;
+    }
+
+    if (suntikState.mode === 'boost') {
+      const p = suntikState.selected;
+      suntikState.queue = suntikState.queue.filter(item => item.id !== p.id);
+      suntikState.queue.push({
+        noUrut: p.noUrut || '',
+        id: p.id,
+        nama: p.nama,
+        nilaiMentah: rawNilai,
+        nilaiKonversi: konv
+      });
+      renderSuntikQueue();
+      resetSuntikInput();
+      $('suntik-input-id')?.focus();
+    } else {
+      submitSuntikSingle();
+    }
+  }
+
+  function renderSuntikQueue() {
+    const tbody = $('suntik-queue-body');
+    const cnt = $('suntik-queue-count');
+    const btn = $('btn-suntik-boost');
+    if (cnt) cnt.textContent = String(suntikState.queue.length);
+    if (!tbody) return;
+
+    if (!suntikState.queue.length) {
+      tbody.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:24px; color:var(--muted); font-size:12px;">Belum ada antrean. Ketik No. Urut / ID → Enter → Nilai → Enter.</td></tr>';
+      if (btn) btn.disabled = true;
+      return;
+    }
+
+    tbody.innerHTML = suntikState.queue.map((item, idx) => `
+      <tr>
+        <td style="text-align:center; color:var(--muted); font-variant-numeric:tabular-nums;">${esc(item.noUrut || '–')}</td>
+        <td style="font-size:11.5px; color:var(--gold); font-weight:700;">${esc(item.id)}</td>
+        <td style="font-weight:600; max-width:160px; overflow:hidden; text-overflow:ellipsis;">${esc(item.nama)}</td>
+        <td style="text-align:center;">${esc(item.nilaiMentah)}</td>
+        <td style="text-align:center; color:#4ade80; font-weight:800;">${Number(item.nilaiKonversi).toFixed(2)}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-danger btn-sm" style="width:auto; padding:4px 8px;" data-suntik-del="${idx}">✕</button>
+        </td>
+      </tr>
+    `).join('');
+
+    tbody.querySelectorAll('[data-suntik-del]').forEach(b => {
+      b.onclick = () => {
+        suntikState.queue.splice(Number(b.dataset.suntikDel), 1);
+        renderSuntikQueue();
+      };
+    });
+    if (btn) btn.disabled = false;
+  }
+
+  async function sendOneSuntikGrade(mapel, item) {
+    const payload = {
+      action: 'saveGrade',
+      subject: mapel,
+      id: item.id,
+      nama: item.nama,
+      scores: {},
+      total: Number(item.nilaiKonversi),
+      status: 'FREE',
+      isDirect: true,
+      penilai: (state.session && state.session.user) || 'ADMIN',
+      updatedAt: new Date().toISOString()
+    };
+    const res = await fetch(state.apiUrl, {
+      method: 'POST',
+      headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+      body: JSON.stringify(payload)
+    });
+    const data = await res.json();
+    if (!data || !(data.ok || data.success)) {
+      throw new Error((data && data.error) || 'Gagal menyimpan');
+    }
+    setGradeLocal(mapel, item.id, payload);
+  }
+
+  async function submitSuntikSingle() {
+    const rawNilai = ($('suntik-input-nilai')?.value || '').trim();
+    if (!suntikState.selected || !rawNilai) {
+      toast('Lengkapi peserta dan nilai terlebih dahulu.');
+      return;
+    }
+    const konv = konversiNilaiSuntik(rawNilai);
+    if (konv === null) {
+      toast('Nilai tidak valid.');
+      return;
+    }
+    const btn = $('btn-suntik-single');
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
+    try {
+      await sendOneSuntikGrade(suntikState.mapel, {
+        id: suntikState.selected.id,
+        nama: suntikState.selected.nama,
+        nilaiKonversi: konv
+      });
+      toast('Berhasil: ' + suntikState.selected.nama + ' (' + konv.toFixed(2) + ' • FREE)');
+      resetSuntikInput();
+      $('suntik-input-id')?.focus();
+    } catch (err) {
+      toast('Gagal: ' + err.message);
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = 'Simpan Nilai Tunggal (FREE)'; }
+    }
+  }
+
+  async function submitSuntikBoost() {
+    if (!suntikState.queue.length) return;
+    const btn = $('btn-suntik-boost');
+    const items = suntikState.queue.slice();
+    const total = items.length;
+    let okCount = 0;
+    const failed = [];
+
+    if (btn) btn.disabled = true;
+    for (let i = 0; i < items.length; i++) {
+      if (btn) btn.textContent = 'Menyimpan ' + (i + 1) + '/' + total + '...';
+      try {
+        await sendOneSuntikGrade(suntikState.mapel, items[i]);
+        okCount++;
+      } catch (err) {
+        failed.push(items[i]);
+      }
+    }
+
+    suntikState.queue = failed;
+    renderSuntikQueue();
+    if (btn) { btn.textContent = '⚡ Suntik Semua Massal'; btn.disabled = failed.length === 0; }
+
+    if (failed.length === 0) {
+      toast('Boost berhasil: ' + okCount + ' nilai ' + suntikState.mapel + ' tersimpan (FREE).');
+    } else {
+      toast(okCount + ' tersimpan, ' + failed.length + ' gagal (masih di antrean).');
+    }
+    $('suntik-input-id')?.focus();
+  }
+
+  function bindSuntikEvents() {
+    if (suntikState.bound) return;
+    suntikState.bound = true;
+
+    const bBack = $('btn-suntik-back');
+    if (bBack) bBack.onclick = () => {
+      suntikState.mapel = '';
+      $('suntik-form-wrap')?.classList.add('hidden');
+      $('suntik-dashboard')?.classList.remove('hidden');
+    };
+    const tBoost = $('suntik-tab-boost');
+    if (tBoost) tBoost.onclick = () => setSuntikMode('boost');
+    const tSingle = $('suntik-tab-single');
+    if (tSingle) tSingle.onclick = () => setSuntikMode('single');
+    const inpId = $('suntik-input-id');
+    if (inpId) inpId.addEventListener('keydown', e => {
+      if (e.key === 'Enter') { e.preventDefault(); handleSuntikIdEnter(); }
+    });
+    const inpNilai = $('suntik-input-nilai');
+    if (inpNilai) {
+      inpNilai.addEventListener('input', () => {
+        const prev = $('suntik-konversi-preview');
+        if (!prev) return;
+        const v = inpNilai.value.trim();
+        if (!v) {
+          prev.textContent = 'Aturan otomatis: 1–3 → 4 • > 10 → dibagi 10 • lainnya tetap.';
+          return;
+        }
+        const k = konversiNilaiSuntik(v);
+        prev.textContent = k !== null ? ('Nilai yang akan disimpan: ' + k.toFixed(2) + ' (FREE)') : 'Nilai tidak valid';
+      });
+      inpNilai.addEventListener('keydown', e => {
+        if (e.key === 'Enter') { e.preventDefault(); handleSuntikNilaiEnter(); }
+      });
+    }
+    const bSingle = $('btn-suntik-single');
+    if (bSingle) bSingle.onclick = submitSuntikSingle;
+    const bBoost = $('btn-suntik-boost');
+    if (bBoost) bBoost.onclick = submitSuntikBoost;
+    const bClear = $('btn-suntik-clear');
+    if (bClear) bClear.onclick = () => { suntikState.queue = []; renderSuntikQueue(); };
+  }

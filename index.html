@@ -135,6 +135,10 @@
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
             Edit Nilai
           </button>
+          <button type="button" class="drawer-item" data-nav="admin-suntik">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg>
+            Suntik Nilai Massal
+          </button>
           <button type="button" class="drawer-item" data-nav="admin-lembaga">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/><path d="M9 9h1M14 9h1M9 13h1M14 13h1"/></svg>
             Data Lembaga
@@ -187,6 +191,11 @@
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg></div>
             <div class="admin-menu-title">Edit Nilai</div>
             <div class="admin-menu-desc">Koreksi nilai peserta per mata uji (menu contoh / sementara).</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-suntik">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
+            <div class="admin-menu-title">Suntik Nilai Massal</div>
+            <div class="admin-menu-desc">Input cepat nilai akhir (ID, Nama, Nilai, FREE) via keyboard/numpad.</div>
           </button>
           <button type="button" class="admin-menu-card" data-nav="admin-lembaga">
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M3 21h18"/><path d="M5 21V7l7-4 7 4v14"/></svg></div>
@@ -527,6 +536,93 @@
               </thead>
               <tbody id="admin-edit-nilai-body"></tbody>
             </table>
+          </div>
+        </div>
+      </section>
+
+      <!-- VIEW: ADMIN - SUNTIK NILAI MASSAL (BYPASS / NUMPAD SPEED) -->
+      <section id="view-admin-suntik" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Suntik Nilai Massal</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Input cepat nilai akhir dari blangko kertas (ID, Nama, Nilai, status otomatis FREE).</div>
+          </div>
+          <span class="badge badge-gold">Admin Bypass</span>
+        </div>
+
+        <div id="suntik-dashboard">
+          <div class="card" style="margin-bottom:12px;">
+            <div style="font-size:13px; font-weight:700;">Pilih Mata Uji</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Pilih lembar penilaian yang ingin diisi cepat secara tunggal atau massal.</div>
+          </div>
+          <div id="suntik-grid-mapel" style="display:grid; grid-template-columns:repeat(auto-fill, minmax(140px, 1fr)); gap:10px;"></div>
+        </div>
+
+        <div id="suntik-form-wrap" class="hidden">
+          <div class="row-between" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
+            <button type="button" id="btn-suntik-back" class="btn btn-dark btn-sm">← Pilih Mapel Lain</button>
+            <span id="suntik-badge-mapel" class="badge badge-gold" style="font-size:12px;">-</span>
+          </div>
+
+          <div style="display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:12px;">
+            <button type="button" id="suntik-tab-boost" class="btn btn-gold btn-sm" style="border-radius:10px 10px 0 0;">⚡ Mode Boost (Numpad)</button>
+            <button type="button" id="suntik-tab-single" class="btn btn-dark btn-sm" style="border-radius:10px 10px 0 0;">Mode Tunggal</button>
+          </div>
+
+          <div id="suntik-layout" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(290px, 1fr)); gap:12px; align-items:start;">
+            <div class="card" style="margin-bottom:0;">
+              <div style="font-size:14px; font-weight:800; margin-bottom:12px;">Input Nilai Cepat</div>
+
+              <div class="field">
+                <label for="suntik-input-id">No. Urut / ID / Akhiran ID [Enter]</label>
+                <input id="suntik-input-id" class="input" type="text" placeholder="Contoh: 350 atau 5O0I atau REG-..." autocomplete="off">
+              </div>
+
+              <div id="suntik-feedback-box" class="hidden" style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:10px 12px; margin-bottom:12px;">
+                <div style="font-size:10px; font-weight:700; color:var(--muted); text-transform:uppercase;">Peserta Terdeteksi</div>
+                <div id="suntik-feedback-nama" style="font-size:14px; font-weight:800; color:var(--gold); margin-top:2px;">-</div>
+                <div id="suntik-feedback-meta" style="font-size:11px; color:var(--muted); margin-top:2px;">-</div>
+              </div>
+
+              <div class="field">
+                <label for="suntik-input-nilai">Nilai Mentah [Enter]</label>
+                <input id="suntik-input-nilai" class="input" type="number" step="any" placeholder="Contoh: 8.5 atau 85 atau 3">
+                <div id="suntik-konversi-preview" style="font-size:11px; color:var(--muted); margin-top:4px;">Aturan otomatis: 1–3 → 4 • &gt; 10 → dibagi 10 • lainnya tetap.</div>
+              </div>
+
+              <button type="button" id="btn-suntik-single" class="btn btn-gold hidden">Simpan Nilai Tunggal (FREE)</button>
+            </div>
+
+            <div id="suntik-col-queue" class="card" style="margin-bottom:0;">
+              <div class="row-between" style="margin-bottom:10px; gap:8px;">
+                <div>
+                  <div style="font-size:14px; font-weight:800;">Antrean Nilai Massal</div>
+                  <div style="font-size:11px; color:var(--muted);">Terkunci lokal sebelum dikirim kolektif ke Spreadsheet.</div>
+                </div>
+                <button type="button" id="btn-suntik-clear" class="btn btn-danger btn-sm" style="width:auto;">Bersihkan</button>
+              </div>
+
+              <div class="table-wrap" style="max-height:360px; overflow-y:auto;">
+                <table>
+                  <thead>
+                    <tr>
+                      <th style="width:42px; text-align:center;">No</th>
+                      <th>ID</th>
+                      <th>Nama</th>
+                      <th style="text-align:center;">Asli</th>
+                      <th style="text-align:center;">Simpan</th>
+                      <th style="text-align:center;">Hapus</th>
+                    </tr>
+                  </thead>
+                  <tbody id="suntik-queue-body"></tbody>
+                </table>
+              </div>
+
+              <div class="row-between" style="margin-top:12px; padding-top:10px; border-top:1px solid var(--border); gap:8px; flex-wrap:wrap;">
+                <span style="font-size:12px; color:var(--muted); font-weight:700;">Total: <b id="suntik-queue-count" style="color:var(--gold);">0</b> peserta</span>
+                <button type="button" id="btn-suntik-boost" class="btn btn-gold btn-sm" disabled>⚡ Suntik Semua Massal</button>
+              </div>
+            </div>
           </div>
         </div>
       </section>

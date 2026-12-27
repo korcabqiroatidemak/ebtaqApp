@@ -159,7 +159,7 @@
       }
     }
 
-    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
+    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-suntik', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
       $('view-' + v).classList.toggle('hidden', v !== viewName);
     });
     if ((viewName === 'rekap' || viewName.startsWith('admin-')) && state.session && state.session.level !== 'ADMIN') {
@@ -187,6 +187,7 @@
       hasil: 'Hasil Ujian',
       rekap: 'Hasil Ujian / Monitoring',
       'admin-edit-nilai': 'Edit Nilai',
+      'admin-suntik': 'Suntik Nilai Massal',
       'admin-lembaga': 'Data Lembaga',
       'admin-peserta': 'Data Peserta',
       'admin-akun': 'Akun & QR Login',
@@ -204,6 +205,7 @@
     if (viewName === 'rekap') { renderRekap(); if (typeof startMonitorPolling === 'function') startMonitorPolling(); }
     else if (typeof stopMonitorPolling === 'function') { stopMonitorPolling(); }
     if (viewName === 'admin-edit-nilai') renderAdminEditNilai();
+    if (viewName === 'admin-suntik' && typeof renderAdminSuntik === 'function') renderAdminSuntik();
     if (viewName === 'admin-lembaga') renderAdminLembaga();
     if (viewName === 'admin-peserta') renderAdminPeserta();
     if (viewName === 'admin-akun') renderAdminAkun();
