@@ -42,7 +42,7 @@
     // Matrix filter (berbagi Filter Drawer multi-pilih dengan Data Peserta)
     const q = ($('monitor-search') ? $('monitor-search').value : '').trim().toLowerCase();
     const rows = state.participants.filter(p => {
-      const mQ = !q || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q);
+      const mQ = !q || String(p.noUrut || '').toLowerCase().includes(q) || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q);
       return mQ && matchesSharedPesertaFilter(p);
     });
 
@@ -162,7 +162,7 @@
     if (!body) return;
     const q = ($('admin-edit-search')?.value || '').trim().toLowerCase();
     const list = state.participants.filter(p =>
-      !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q)
+      !q || String(p.noUrut || '').toLowerCase().includes(q) || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q)
     );
     if (!list.length) {
       body.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Peserta tidak ditemukan.</td></tr>';
@@ -491,6 +491,7 @@
     const q = ($('admin-peserta-search')?.value || '').trim().toLowerCase();
     const list = (state.participants || []).filter(p => {
       if (q && !(
+        String(p.noUrut || '').toLowerCase().includes(q) ||
         String(p.nama || '').toLowerCase().includes(q) ||
         String(p.id || '').toLowerCase().includes(q) ||
         String(p.lembaga || '').toLowerCase().includes(q)

@@ -439,7 +439,7 @@
     const sourceList = getParticipantsForCurrentUser();
 
     const filtered = sourceList.filter(p => {
-      const matchQ = !q || p.nama.toLowerCase().includes(q) || p.id.toLowerCase().includes(q) || p.lembaga.toLowerCase().includes(q);
+      const matchQ = !q || String(p.noUrut || '').toLowerCase().includes(q) || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q);
       const matchGel = !shiftFilter || p.shift === shiftFilter;
       const g = getGrade(subj, p.id);
       const done = g && g.status === 'FREE';
@@ -790,7 +790,7 @@
     const entries = Object.values(state.grades[subj] || {})
       .filter(r => isAdmin || visibleIds.has(r.id))
       .map(r => Object.assign({}, r, { displayNama: r.nama || nameMap[r.id] || r.id }))
-      .filter(r => !q || String(r.displayNama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q));
+      .filter(r => { if (!q) return true; const pm = state.participants.find(p => p.id === r.id); const noU = pm ? String(pm.noUrut || '').toLowerCase() : ''; return noU.includes(q) || String(r.displayNama).toLowerCase().includes(q) || String(r.id).toLowerCase().includes(q); });
 
     const wrap = $('hasil-list');
     if (entries.length === 0) {
