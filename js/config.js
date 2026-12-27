@@ -67,9 +67,9 @@ const DEFAULT_API_URL = 'https://script.google.com/macros/s/AKfycbygJdga-YClLAKK
       { key: 'نية الوضوء', label: 'نية الوضوء', rtl: true, opts: [0, 0.5, 1] },
       { key: 'غسل الوجه', label: 'غسل الوجه', rtl: true, opts: [0, 0.5, 1] },
       { key: 'غسل اليدين', label: 'غسل اليدين', rtl: true, opts: [0, 0.5, 1] },
-      { key: 'مسح الرأس', label: 'مسح الرأس', rtl: true, opts: [0, 0.25, 0.5] },
+      { key: 'مسح الرأس', label: 'مسح الرأس', rtl: true, opts: [0, 0.5, 1] },
       { key: 'مسح الاذنين', label: 'مسح الاذنين', rtl: true, opts: [0, 0.25, 0.5] },
-      { key: 'غسل الرجلين', label: 'غسل الرجلين', rtl: true, opts: [0, 0.5, 1] },
+      { key: 'غسل الرجلين', label: 'غسل الرجلين', rtl: true, opts: [0, 0.25, 0.5] },
       { key: 'التثليث', label: 'التثليث', rtl: true, opts: [0, 0.25, 0.5] },
       { key: 'الترتيب', label: 'الترتيب', rtl: true, opts: [0, 0.5, 1] },
       { key: 'الدعاء بعد الوضوء', label: 'الدعاء بعد الوضوء', rtl: true, opts: [0, 0.25, 0.5] }
