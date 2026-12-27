@@ -99,6 +99,6 @@
       return;
     }
     toast('Peserta ditemukan: ' + found.nama);
-    openGrading(found.id);
+    openGrading(found.id, true);
   }
 

@@ -159,7 +159,7 @@
       }
     }
 
-    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-edit-nilai', 'admin-suntik', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
+    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-sedang-ujian', 'admin-suntik', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
       $('view-' + v).classList.toggle('hidden', v !== viewName);
     });
     if ((viewName === 'rekap' || viewName.startsWith('admin-')) && state.session && state.session.level !== 'ADMIN') {
@@ -186,7 +186,7 @@
       grade: 'Input Nilai',
       hasil: 'Hasil Ujian',
       rekap: 'Hasil Ujian / Monitoring',
-      'admin-edit-nilai': 'Edit Nilai',
+      'admin-sedang-ujian': 'Sedang Ujian',
       'admin-suntik': 'Suntik Nilai Massal',
       'admin-lembaga': 'Data Lembaga',
       'admin-peserta': 'Data Peserta',
@@ -204,7 +204,7 @@
     if (viewName === 'hasil') renderHasilList();
     if (viewName === 'rekap') { renderRekap(); if (typeof startMonitorPolling === 'function') startMonitorPolling(); }
     else if (typeof stopMonitorPolling === 'function') { stopMonitorPolling(); }
-    if (viewName === 'admin-edit-nilai') renderAdminEditNilai();
+    if (viewName === 'admin-sedang-ujian' && typeof renderAdminSedangUjian === 'function') renderAdminSedangUjian();
     if (viewName === 'admin-suntik' && typeof renderAdminSuntik === 'function') renderAdminSuntik();
     if (viewName === 'admin-lembaga') renderAdminLembaga();
     if (viewName === 'admin-peserta') renderAdminPeserta();
@@ -363,6 +363,7 @@
       chrome.classList.toggle('is-admin', isAdmin);
       chrome.classList.toggle('is-penguji', !isAdmin);
     }
+    if (isAdmin && typeof updateSedangUjianBadge === 'function') updateSedangUjianBadge();
     const waveLabel = state.activeWave ? state.activeWave : 'Semua Gelombang';
     $('home-subtitle').textContent = isAdmin
       ? 'Mode Administrator • Jadwal aktif: ' + waveLabel
@@ -529,7 +530,7 @@
   }
 
   // ==================== GRADING FORM ====================
-  function openGrading(studentId) {
+  function openGrading(studentId, fromScan = false) {
     const student = state.participants.find(p => p.id === studentId);
     if (!student) return;
     state.activeStudentId = studentId;
@@ -537,7 +538,7 @@
     const mySubjNow = currentSubjectForRole();
     const existingNow = getGrade(mySubjNow, studentId);
     const busyOtherNow = !isAdminNow ? findOtherActiveSubject(studentId, mySubjNow) : null;
-    if (!isAdminNow && !existingNow && !busyOtherNow) {
+    if (fromScan && !isAdminNow && !existingNow && !busyOtherNow) {
       // Auto-sinyal ke Admin & penguji lain bahwa siswa sedang ujian di ruang ini
       setTimeout(() => {
         if (state.currentView === 'grade' && state.activeStudentId === studentId) {
@@ -1370,8 +1371,13 @@
     applyTheme(getCurrentTheme());
 
     $('monitor-search').addEventListener('input', renderRekap);
-    const aEditSearch = $('admin-edit-search');
-    if (aEditSearch) aEditSearch.addEventListener('input', renderAdminEditNilai);
+    const aSedangSearch = $('admin-sedang-search');
+    if (aSedangSearch) aSedangSearch.addEventListener('input', () => { if (typeof renderAdminSedangUjian === 'function') renderAdminSedangUjian(); });
+    const aSedangRefresh = $('btn-admin-sedang-refresh');
+    if (aSedangRefresh) aSedangRefresh.addEventListener('click', async () => {
+      if (typeof syncData === 'function') await syncData(false);
+      if (typeof renderAdminSedangUjian === 'function') renderAdminSedangUjian();
+    });
     
     const aLembSearch = $('admin-lembaga-search');
     if (aLembSearch) aLembSearch.addEventListener('input', renderAdminLembaga);

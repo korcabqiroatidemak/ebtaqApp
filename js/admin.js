@@ -7,34 +7,76 @@
     bindPesertaFilterDrawerEvents();
   }
 
+  let monDetailState = { subj: '', bucket: '', items: [] };
+
+  function openMonitorDetailModal(subj, bucket, items) {
+    const modal = $('modal-monitor-detail');
+    if (!modal) return;
+    monDetailState = { subj, bucket, items };
+    const labels = {
+      sudah: 'Sudah Ujian',
+      sedang: 'Sedang Ujian',
+      belum: 'Belum Ujian di ' + subj,
+      tk: 'Tanpa Keterangan (Semua Mapel 0 / Belum Di-scan)'
+    };
+    const titleEl = $('mon-detail-title');
+    const subEl = $('mon-detail-sub');
+    if (titleEl) titleEl.textContent = (bucket === 'tk' ? 'Tanpa Keterangan' : subj + ' • ' + (labels[bucket] || bucket));
+    if (subEl) subEl.textContent = items.length + ' peserta sesuai filter aktif';
+    const searchEl = $('mon-detail-search');
+    if (searchEl) searchEl.value = '';
+    renderMonitorDetailRows();
+    modal.classList.remove('hidden');
+
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      const closeBtn = $('btn-close-mon-detail');
+      if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+      if (searchEl) searchEl.addEventListener('input', renderMonitorDetailRows);
+    }
+  }
+
+  function renderMonitorDetailRows() {
+    const body = $('mon-detail-body');
+    if (!body) return;
+    const q = ($('mon-detail-search')?.value || '').trim().toLowerCase();
+    const filtered = (monDetailState.items || []).filter(item =>
+      !q ||
+      String(item.noUrut || '').toLowerCase().includes(q) ||
+      String(item.nama || '').toLowerCase().includes(q) ||
+      String(item.id || '').toLowerCase().includes(q) ||
+      String(item.lembaga || '').toLowerCase().includes(q)
+    );
+    if (!filtered.length) {
+      body.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:18px; color:var(--muted);">Tidak ada peserta yang cocok.</td></tr>';
+      return;
+    }
+    body.innerHTML = filtered.map(item => `<tr>
+      <td style="text-align:center; font-weight:700; color:var(--gold);">${esc(item.noUrut || '–')}</td>
+      <td>
+        <div style="font-weight:700; font-size:13px;">${esc(item.nama)}</div>
+        <div style="font-size:11px; color:var(--muted);">${esc(item.id)}${item.lembaga ? ' • ' + esc(item.lembaga) : ''}</div>
+      </td>
+      <td style="text-align:center; font-weight:700; white-space:nowrap;">${item.scoreText}</td>
+      <td style="text-align:center;"><button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:4px 9px; font-size:11.5px;" data-mon-open="${esc(item.id)}">Buka</button></td>
+    </tr>`).join('');
+    body.querySelectorAll('[data-mon-open]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const modal = $('modal-monitor-detail');
+        if (modal) modal.classList.add('hidden');
+        if (state.session && state.session.level === 'ADMIN' && monDetailState.subj) {
+          state.activeSubject = monDetailState.subj;
+        }
+        openGrading(btn.dataset.monOpen);
+      });
+    });
+  }
+
   function renderRekap() {
     populateMonitorFilters();
     const PASS_MIN = 6.0;
     const cols = ['Fashohah', 'Tartil', 'Gharib', 'Tajwid', 'DDH', 'SSP', 'Sholat', 'Wudhu'];
-
-    let totalProses = 0;
-    let totalFree = 0;
-    let totalEntries = 0;
-
-    const tbody = $('rekap-table-body');
-    tbody.innerHTML = SUBJECT_NAMES.map(s => {
-      const vals = Object.values(state.grades[s] || {});
-      const prosesCount = vals.filter(v => v.status !== 'FREE').length;
-      const freeVals = vals.filter(v => v.status === 'FREE');
-      const sum = freeVals.reduce((a, b) => a + (Number(b.total) || 0), 0);
-      const avg = freeVals.length ? (sum / freeVals.length).toFixed(2) : '-';
-      const max = freeVals.length ? Math.max(...freeVals.map(v => Number(v.total) || 0)).toFixed(2) : '-';
-      totalProses += prosesCount;
-      totalFree += freeVals.length;
-      totalEntries += vals.length;
-      return `<tr>
-        <td><b>${esc(s)}</b></td>
-        <td style="color:${prosesCount ? '#facc15' : 'var(--muted)'}; font-weight:700;">${prosesCount ? '⚡ ' + prosesCount : '0'}</td>
-        <td style="color:#4ade80; font-weight:700;">${freeVals.length}</td>
-        <td style="color:var(--gold); font-weight:700;">${avg}</td>
-        <td>${max}</td>
-      </tr>`;
-    }).join('');
 
     const waveLbl = $('monitor-active-wave-label');
     if (waveLbl) waveLbl.textContent = state.activeWave ? state.activeWave.toUpperCase() : 'SEMUA GELOMBANG';
@@ -46,29 +88,112 @@
       return mQ && matchesSharedPesertaFilter(p);
     });
 
-    // Hitung KPI per peserta unik (bukan dikali 8 mapel)
+    const summaryTotalEl = $('rekap-summary-total');
+    if (summaryTotalEl) summaryTotalEl.textContent = rows.length + ' peserta';
+
+    // Definisi Tanpa Keterangan (TK): seluruh 8 mapel belum ada nilai atau semuanya 0
+    const tkSet = new Set();
     let pesertaProses = 0;
     let pesertaSelesai = 0;
     rows.forEach(p => {
+      let hasAnyPositive = false;
       let allDone = true;
       let inProgress = false;
       for (const subj of cols) {
         const g = getGrade(subj, p.id);
-        if (!g) { allDone = false; }
-        else if (g.status !== 'FREE') { allDone = false; inProgress = true; }
+        if (!g) {
+          allDone = false;
+        } else {
+          if ((Number(g.total) || 0) > 0) hasAnyPositive = true;
+          if (g.status !== 'FREE') { allDone = false; inProgress = true; }
+        }
       }
+      if (!hasAnyPositive) tkSet.add(String(p.id));
       if (inProgress) pesertaProses++;
-      else if (allDone) pesertaSelesai++;
+      else if (allDone && hasAnyPositive) pesertaSelesai++;
     });
 
+    // Ringkasan per Mata Uji (strictly following rows / filter aktif)
+    let totalFree = 0;
+    const totalSlots = rows.length * cols.length;
+    const bucketsBySubj = {};
+
+    const sortedRows = rows.slice().sort((a, b) => {
+      const na = parseInt(a.noUrut, 10);
+      const nb = parseInt(b.noUrut, 10);
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+      return String(a.nama || '').localeCompare(String(b.nama || ''), 'id');
+    });
+
+    const tbody = $('rekap-table-body');
+    tbody.innerHTML = SUBJECT_NAMES.map(s => {
+      const b = { sudah: [], sedang: [], belum: [], tk: [] };
+      const freeScores = [];
+
+      sortedRows.forEach(p => {
+        const pid = String(p.id);
+        const g = getGrade(s, pid);
+        const base = { id: pid, noUrut: p.noUrut || '', nama: p.nama || pid, lembaga: p.lembaga || '' };
+        if (tkSet.has(pid)) {
+          b.tk.push(Object.assign(base, { scoreText: g ? (Number(g.total) || 0).toFixed(2) : '–' }));
+          return;
+        }
+        if (!g) {
+          b.belum.push(Object.assign(base, { scoreText: '–' }));
+        } else if (g.status !== 'FREE') {
+          b.sedang.push(Object.assign(base, { scoreText: (Number(g.total) || 0).toFixed(2) }));
+        } else {
+          const sc = Number(g.total) || 0;
+          if (sc > 0) freeScores.push(sc);
+          b.sudah.push(Object.assign(base, { scoreText: sc.toFixed(2) }));
+        }
+      });
+
+      bucketsBySubj[s] = b;
+      totalFree += b.sudah.length;
+      const sum = freeScores.reduce((a, v) => a + v, 0);
+      const avg = freeScores.length ? (sum / freeScores.length).toFixed(2) : '-';
+      const max = freeScores.length ? Math.max(...freeScores).toFixed(2) : '-';
+
+      const mkBtn = (bucket, val, color) => `<button type="button" data-mon-subj="${esc(s)}" data-mon-bucket="${bucket}" style="background:transparent; border:none; padding:2px 6px; border-radius:6px; cursor:pointer; font-weight:800; color:${val ? color : 'var(--muted)'}; font-size:12.5px;">${val}</button>`;
+
+      return `<tr>
+        <td><b>${esc(s)}</b></td>
+        <td style="text-align:center;">${mkBtn('sudah', b.sudah.length, '#4ade80')}</td>
+        <td style="text-align:center;">${mkBtn('sedang', b.sedang.length, '#facc15')}</td>
+        <td style="text-align:center;">${mkBtn('belum', b.belum.length, '#94a3b8')}</td>
+        <td style="text-align:center;">${mkBtn('tk', b.tk.length, '#f87171')}</td>
+        <td style="text-align:center; color:var(--gold); font-weight:700;">${avg}</td>
+        <td style="text-align:center;">${max}</td>
+      </tr>`;
+    }).join('');
+
+    tbody.querySelectorAll('[data-mon-subj]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const s = btn.dataset.monSubj;
+        const bucket = btn.dataset.monBucket;
+        const items = (bucketsBySubj[s] && bucketsBySubj[s][bucket]) || [];
+        openMonitorDetailModal(s, bucket, items);
+      });
+    });
+
+    const slotPct = totalSlots ? Math.round((totalFree / totalSlots) * 100) : 0;
     $('rekap-cards').innerHTML = `
       <div class="stat-box">
-        <div class="stat-label">Sedang Ujian (⏳)</div>
+        <div class="stat-label">Progres Mapel (${slotPct}%)</div>
+        <div class="stat-value" style="color:var(--gold);">${totalFree}<span style="font-size:12px; color:var(--muted); font-weight:600;"> / ${totalSlots}</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Lengkap 8/8</div>
+        <div class="stat-value" style="color:#4ade80;">${pesertaSelesai}<span style="font-size:12px; color:var(--muted); font-weight:600;"> / ${rows.length}</span></div>
+      </div>
+      <div class="stat-box">
+        <div class="stat-label">Sedang Ujian</div>
         <div class="stat-value" style="color:#facc15;">${pesertaProses}</div>
       </div>
       <div class="stat-box">
-        <div class="stat-label">Selesai 8 Mapel (✓)</div>
-        <div class="stat-value" style="color:#4ade80;">${pesertaSelesai}<span style="font-size:13px; color:var(--muted); font-weight:600;"> / ${rows.length}</span></div>
+        <div class="stat-label">Tanpa Ket.</div>
+        <div class="stat-value" style="color:#f87171;">${tkSet.size}</div>
       </div>
     `;
 
@@ -146,6 +271,7 @@
     });
 
     mBody.innerHTML = htmlParts.join('');
+    if (typeof updateSedangUjianBadge === 'function') updateSedangUjianBadge();
 
     mBody.querySelectorAll('.matrix-cell[data-id]').forEach(td => {
       td.addEventListener('click', () => {
@@ -157,26 +283,209 @@
 
 
 
-  function renderAdminEditNilai() {
-    const body = $('admin-edit-nilai-body');
+  let sedangUjianSubjectFilter = 'ALL';
+
+  function collectSedangUjianEntries() {
+    const pMap = new Map();
+    (state.participants || []).forEach(p => { if (p && p.id) pMap.set(String(p.id), p); });
+    const rows = [];
+    SUBJECT_NAMES.forEach(subj => {
+      const bag = state.grades[subj] || {};
+      Object.values(bag).forEach(g => {
+        if (!g || !g.id || g.status === 'FREE') return;
+        const pid = String(g.id);
+        const p = pMap.get(pid) || { id: pid, nama: g.nama || pid, lembaga: '', noUrut: '' };
+        rows.push({
+          id: pid,
+          noUrut: p.noUrut || '',
+          nama: p.nama || g.nama || pid,
+          lembaga: p.lembaga || '',
+          subject: subj,
+          status: g.status || '',
+          total: Number(g.total) || 0,
+          updatedAt: g.updatedAt || '',
+          scores: g.scores || {},
+          isDirect: !!g.isDirect
+        });
+      });
+    });
+    rows.sort((a, b) => {
+      const na = parseInt(a.noUrut, 10);
+      const nb = parseInt(b.noUrut, 10);
+      if (!isNaN(na) && !isNaN(nb) && na !== nb) return na - nb;
+      return String(a.subject).localeCompare(String(b.subject)) || String(a.nama).localeCompare(String(b.nama));
+    });
+    return rows;
+  }
+
+  function updateSedangUjianBadge() {
+    const badge = $('drawer-sedang-badge');
+    if (!badge) return;
+    const count = collectSedangUjianEntries().length;
+    badge.textContent = count > 99 ? '99+' : String(count);
+    badge.classList.toggle('hidden', count === 0);
+  }
+
+  function renderAdminSedangUjian() {
+    const body = $('admin-sedang-body');
+    const chipsEl = $('admin-sedang-chips');
+    const countEl = $('admin-sedang-count');
     if (!body) return;
-    const q = ($('admin-edit-search')?.value || '').trim().toLowerCase();
-    const list = state.participants.filter(p =>
-      !q || String(p.noUrut || '').toLowerCase().includes(q) || String(p.nama || '').toLowerCase().includes(q) || String(p.id || '').toLowerCase().includes(q) || String(p.lembaga || '').toLowerCase().includes(q)
-    );
+
+    const allRows = collectSedangUjianEntries();
+    updateSedangUjianBadge();
+
+    const perSubj = {};
+    SUBJECT_NAMES.forEach(s => { perSubj[s] = 0; });
+    allRows.forEach(r => { perSubj[r.subject] = (perSubj[r.subject] || 0) + 1; });
+
+    if (chipsEl) {
+      const chipHtml = [];
+      const activeAll = sedangUjianSubjectFilter === 'ALL';
+      chipHtml.push(`<button type="button" class="btn btn-sm ${activeAll ? 'btn-gold' : 'btn-dark'}" data-sedang-subj="ALL" style="width:auto; padding:5px 10px; font-size:11.5px;">Semua (${allRows.length})</button>`);
+      SUBJECT_NAMES.forEach(s => {
+        const cnt = perSubj[s] || 0;
+        const active = sedangUjianSubjectFilter === s;
+        chipHtml.push(`<button type="button" class="btn btn-sm ${active ? 'btn-gold' : 'btn-dark'}" data-sedang-subj="${esc(s)}" style="width:auto; padding:5px 10px; font-size:11.5px; opacity:${cnt || active ? '1' : '0.55'};">${esc(s)} (${cnt})</button>`);
+      });
+      chipsEl.innerHTML = chipHtml.join('');
+      chipsEl.querySelectorAll('[data-sedang-subj]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          sedangUjianSubjectFilter = btn.dataset.sedangSubj;
+          renderAdminSedangUjian();
+        });
+      });
+    }
+
+    const q = ($('admin-sedang-search')?.value || '').trim().toLowerCase();
+    const list = allRows.filter(r => {
+      if (sedangUjianSubjectFilter !== 'ALL' && r.subject !== sedangUjianSubjectFilter) return false;
+      if (!q) return true;
+      return String(r.noUrut || '').toLowerCase().includes(q)
+        || String(r.nama || '').toLowerCase().includes(q)
+        || String(r.id || '').toLowerCase().includes(q)
+        || String(r.lembaga || '').toLowerCase().includes(q)
+        || String(r.subject || '').toLowerCase().includes(q);
+    });
+
+    if (countEl) countEl.textContent = allRows.length + ' antrean';
+
     if (!list.length) {
-      body.innerHTML = '<tr><td colspan="4" style="text-align:center; padding:20px; color:var(--muted);">Peserta tidak ditemukan.</td></tr>';
+      body.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:24px; color:var(--muted);">${allRows.length ? 'Tidak ada peserta yang cocok dengan filter / pencarian.' : 'Semua peserta yang sedang diuji sudah diselesaikan.'}</td></tr>`;
       return;
     }
-    body.innerHTML = list.map(p => `<tr>
-      <td style="font-size:12px; color:var(--gold); font-weight:700;">${esc(p.id)}</td>
-      <td style="font-weight:700;">${esc(p.nama)}</td>
-      <td style="font-size:12px; color:var(--muted);">${esc(p.lembaga)}</td>
-      <td><button type="button" class="btn btn-gold btn-sm" data-admin-grade="${esc(p.id)}">Buka Nilai</button></td>
+
+    body.innerHTML = list.map(r => `<tr>
+      <td style="text-align:center; font-weight:700; color:var(--gold); white-space:nowrap;">${esc(r.noUrut || '–')}</td>
+      <td>
+        <div style="font-weight:700;">${esc(r.nama)}</div>
+        <div style="font-size:11.5px; color:var(--muted);">${esc(r.id)}${r.lembaga ? ' • ' + esc(r.lembaga) : ''}</div>
+      </td>
+      <td><span class="badge badge-gold" style="white-space:nowrap;">${esc(r.subject)}</span></td>
+      <td style="text-align:center; font-weight:800; color:${r.total > 0 ? 'var(--text)' : 'var(--muted)'}; white-space:nowrap;">${r.total.toFixed(2)}</td>
+      <td style="text-align:center; white-space:nowrap;">
+        <div style="display:inline-flex; gap:4px; align-items:center;">
+          <button type="button" class="btn btn-sm" style="width:auto; background:#16a34a; color:#fff; border:none; padding:5px 9px; font-size:11.5px;" data-sedang-done="${esc(r.id)}" data-sedang-s="${esc(r.subject)}">✓ Selesaikan</button>
+          <button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:5px 9px; font-size:11.5px;" data-sedang-edit="${esc(r.id)}" data-sedang-s="${esc(r.subject)}">✎ Koreksi</button>
+          <button type="button" class="btn btn-dark btn-sm" style="width:auto; padding:5px 9px; font-size:11.5px; color:#f87171;" data-sedang-reset="${esc(r.id)}" data-sedang-s="${esc(r.subject)}">↺ Reset</button>
+        </div>
+      </td>
     </tr>`).join('');
-    body.querySelectorAll('[data-admin-grade]').forEach(btn => {
-      btn.addEventListener('click', () => openGrading(btn.dataset.adminGrade));
+
+    body.querySelectorAll('[data-sedang-done]').forEach(btn => {
+      btn.addEventListener('click', () => selesaikanSedangUjian(btn.dataset.sedangS, btn.dataset.sedangDone, btn));
     });
+    body.querySelectorAll('[data-sedang-edit]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.session && state.session.level === 'ADMIN') state.activeSubject = btn.dataset.sedangS;
+        openGrading(btn.dataset.sedangEdit);
+      });
+    });
+    body.querySelectorAll('[data-sedang-reset]').forEach(btn => {
+      btn.addEventListener('click', () => resetSedangUjian(btn.dataset.sedangS, btn.dataset.sedangReset, btn));
+    });
+  }
+
+  async function selesaikanSedangUjian(subj, pid, btn) {
+    const existing = getGrade(subj, pid);
+    if (!existing) return;
+    const p = state.participants.find(x => String(x.id) === String(pid)) || { id: pid, nama: existing.nama || pid };
+    const total = Number(existing.total) || 0;
+    if (btn) { btn.disabled = true; btn.textContent = '...'; }
+
+    const payload = {
+      action: 'saveGrade',
+      subject: subj,
+      id: pid,
+      nama: p.nama,
+      scores: existing.isDirect ? {} : Object.assign({}, existing.scores || {}),
+      total: total,
+      status: 'FREE',
+      isDirect: !!existing.isDirect,
+      penilai: (state.session && state.session.user) || 'ADMIN',
+      updatedAt: new Date().toISOString()
+    };
+
+    setGradeLocal(subj, pid, payload);
+
+    if (state.apiUrl) {
+      try {
+        const res = await fetch(state.apiUrl, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        if (data && (data.success || data.ok)) {
+          toast(p.nama + ' (' + subj + ') ditandai selesai.');
+        } else {
+          enqueueOffline(payload);
+          toast('Disimpan lokal (antre sinkronisasi).');
+        }
+      } catch (e) {
+        enqueueOffline(payload);
+        toast('Offline: perubahan masuk antrean sinkronisasi.');
+      }
+    } else {
+      toast(p.nama + ' (' + subj + ') ditandai selesai.');
+    }
+
+    renderAdminSedangUjian();
+  }
+
+  async function resetSedangUjian(subj, pid, btn) {
+    if (!state.session || state.session.level !== 'ADMIN') return;
+    const p = state.participants.find(x => String(x.id) === String(pid)) || { id: pid, nama: pid };
+    if (!confirm('Reset status & nilai ' + p.nama + ' pada mata uji ' + subj + ' agar kembali netral (belum ujian)?')) return;
+    if (btn) btn.disabled = true;
+    try {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'resetGrade',
+          subject: subj,
+          id: pid,
+          requester: state.session.user
+        })
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        if (data.deleted === false) {
+          toast('Baris ID ' + pid + ' tidak ditemukan di sheet ' + subj + '.');
+        } else {
+          if (state.grades[subj]) delete state.grades[subj][pid];
+          safeSave();
+          const cnt = data.deletedCount || 1;
+          toast('Status ' + p.nama + ' di ' + subj + ' direset (' + cnt + ' baris dihapus).');
+        }
+      } else {
+        toast('Gagal reset: ' + ((data && data.error) || 'Periksa api-penguji.gs'));
+      }
+    } catch (e) {
+      toast('Gagal terhubung ke server saat reset.');
+    }
+    renderAdminSedangUjian();
   }
 
   function renderAdminLembaga() {
