@@ -1772,3 +1772,35 @@
       background: #00acc1;
       color: #ffffff;
     }
+
+    /* Sticky toolbar + header tabel pada Admin Monitoring */
+    .monitor-sticky-card {
+      padding: 12px 14px;
+    }
+    .monitor-sticky-toolbar {
+      position: sticky;
+      top: 58px;
+      z-index: 12;
+      background: var(--surface);
+      padding-top: 2px;
+      padding-bottom: 6px;
+      margin-bottom: 2px;
+    }
+    .monitor-table-wrap {
+      overflow-x: auto;
+      overflow-y: auto;
+      max-height: calc(100vh - 190px);
+      max-height: calc(100dvh - 190px);
+      border-top: 1px solid var(--border);
+    }
+    .monitor-table-wrap thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--surface);
+      box-shadow: inset 0 -1px 0 var(--border);
+    }
+    :root[data-theme="light"] .monitor-sticky-toolbar,
+    :root[data-theme="light"] .monitor-table-wrap thead th {
+      background: #ffffff;
+    }

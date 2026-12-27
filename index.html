@@ -417,7 +417,8 @@
 
         <div id="rekap-cards" class="stat-grid"></div>
 
-        <div class="card">
+        <div class="card monitor-sticky-card">
+          <div class="monitor-sticky-toolbar">
           <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
             <input id="monitor-search" class="input" type="search" placeholder="Cari nama peserta, ID, atau lembaga..." style="flex:1; min-width:0;">
             <button type="button" id="btn-open-monitor-filter" class="btn btn-dark" style="width:auto; white-space:nowrap; position:relative; height:42px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; flex-shrink:0;" title="Filter Monitoring" aria-label="Buka Filter">
@@ -432,7 +433,8 @@
             <span><b style="color:#f87171;">✕ Merah</b> = Selesai &amp; TL (&lt; 6.0)</span>
             <span><b style="color:#71717a;">–</b> = Belum Ujian</span>
           </div>
-          <div class="table-wrap">
+          </div>
+          <div class="table-wrap monitor-table-wrap">
             <table>
               <thead>
                 <tr>
