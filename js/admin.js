@@ -1103,8 +1103,8 @@
 </head>
 <body>
   <div class="head">
-    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
-    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
+    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
+    <div class="sub">${esc(korcamLabel)}</div>
   </div>
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
