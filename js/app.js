@@ -1414,6 +1414,8 @@
     $('monitor-search').addEventListener('input', renderRekap);
     const aSedangSearch = $('admin-sedang-search');
     if (aSedangSearch) aSedangSearch.addEventListener('input', () => { if (typeof renderAdminSedangUjian === 'function') renderAdminSedangUjian(); });
+    const aTertinggalSearch = $('admin-tertinggal-search');
+    if (aTertinggalSearch) aTertinggalSearch.addEventListener('input', () => { if (typeof renderAdminTertinggalCard === 'function') renderAdminTertinggalCard(); });
     const aSedangRefresh = $('btn-admin-sedang-refresh');
     if (aSedangRefresh) aSedangRefresh.addEventListener('click', async () => {
       if (typeof syncData === 'function') await syncData(false);
@@ -1504,3 +1506,4 @@
       navigator.serviceWorker.register('./sw.js').catch(() => {});
     });
   }
+

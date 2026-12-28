@@ -341,6 +341,7 @@
     const allRows = collectSedangUjianEntries();
     updateSedangUjianBadge();
     renderAdminBeritaAcaraCard();
+    renderAdminTertinggalCard();
 
     const perSubj = {};
     SUBJECT_NAMES.forEach(s => { perSubj[s] = 0; });
@@ -506,7 +507,8 @@
     if (waveEl) waveEl.textContent = state.activeWave ? state.activeWave : 'Semua Gelombang';
 
     const list = (state.participants || []).filter(p => {
-      if (!p || !String(p.beritaAcara || '').trim()) return false;
+      const baVal = (typeof cleanBeritaAcara === 'function') ? cleanBeritaAcara(p && p.beritaAcara) : String((p && p.beritaAcara) || '').trim();
+      if (!p || !baVal) return false;
       if (!activeWave) return true;
       return String(p.gelombang || '').trim().toLowerCase() === activeWave;
     }).sort((a, b) => {
@@ -570,6 +572,154 @@
       btn.addEventListener('click', () => {
         if (state.session && state.session.level === 'ADMIN') state.activeSubject = btn.dataset.baSubj;
         openGrading(btn.dataset.baEdit);
+      });
+    });
+  }
+
+
+  let tertinggalWaveFilter = 'ALL';
+
+  function parseWaveNumber(w) {
+    const m = String(w || '').match(/\d+/);
+    return m ? parseInt(m[0], 10) : NaN;
+  }
+
+  function renderAdminTertinggalCard() {
+    const body = $('admin-tertinggal-body');
+    const countEl = $('admin-tertinggal-count');
+    const waveEl = $('admin-tertinggal-wave-label');
+    const chipsEl = $('admin-tertinggal-chips');
+    if (!body) return;
+
+    const activeWaveStr = String(state.activeWave || '').trim();
+    const activeWaveNum = parseWaveNumber(activeWaveStr);
+    if (waveEl) waveEl.textContent = activeWaveStr || '(belum diatur)';
+
+    if (!Number.isFinite(activeWaveNum)) {
+      if (countEl) countEl.textContent = '0 peserta';
+      if (chipsEl) chipsEl.innerHTML = '';
+      body.innerHTML = '<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">Atur Gelombang Aktif di menu Pengaturan terlebih dahulu untuk mendeteksi peserta dari gelombang sebelumnya.</td></tr>';
+      return;
+    }
+
+    const subjShort = {
+      Fashohah: 'FSH', Tartil: 'TRL', Gharib: 'GRB', Tajwid: 'TJW',
+      DDH: 'DDH', SSP: 'SSP', Sholat: 'SLT', Wudhu: 'WDL'
+    };
+
+    const allMissing = [];
+    const waveCounts = new Map();
+
+    (state.participants || []).forEach(p => {
+      if (!p || !p.id) return;
+      const wNum = parseWaveNumber(p.gelombang);
+      if (!Number.isFinite(wNum) || wNum >= activeWaveNum) return;
+
+      const pid = String(p.id);
+      let doneCount = 0;
+      const pendingSubjs = [];
+
+      SUBJECT_NAMES.forEach(s => {
+        const g = getGrade(s, pid);
+        if (g && g.status === 'FREE') {
+          doneCount++;
+        } else {
+          pendingSubjs.push(s);
+        }
+      });
+
+      // Sudah lengkap 8/8 FREE => sudah punya status L/TL
+      if (doneCount === SUBJECT_NAMES.length) return;
+
+      const wLabel = String(p.gelombang || ('Gelombang ' + wNum)).trim();
+      waveCounts.set(wLabel, (waveCounts.get(wLabel) || 0) + 1);
+      allMissing.push({
+        id: pid,
+        noUrut: p.noUrut || '',
+        nama: p.nama || pid,
+        lembaga: p.lembaga || '',
+        gelombang: wLabel,
+        waveNum: wNum,
+        doneCount,
+        pendingSubjs,
+        firstPending: pendingSubjs[0] || SUBJECT_NAMES[0]
+      });
+    });
+
+    allMissing.sort((a, b) => {
+      if (a.waveNum !== b.waveNum) return a.waveNum - b.waveNum;
+      const na = parseInt(a.noUrut, 10);
+      const nb = parseInt(b.noUrut, 10);
+      if (Number.isFinite(na) && Number.isFinite(nb) && na !== nb) return na - nb;
+      return String(a.nama).localeCompare(String(b.nama), 'id');
+    });
+
+    if (countEl) countEl.textContent = allMissing.length + ' peserta';
+
+    const waveLabels = Array.from(waveCounts.keys()).sort((a, b) => parseWaveNumber(a) - parseWaveNumber(b));
+    if (tertinggalWaveFilter !== 'ALL' && !waveCounts.has(tertinggalWaveFilter)) {
+      tertinggalWaveFilter = 'ALL';
+    }
+    if (chipsEl) {
+      if (waveLabels.length) {
+        const html = [];
+        html.push(`<button type="button" class="btn btn-sm ${tertinggalWaveFilter === 'ALL' ? 'btn-gold' : 'btn-dark'}" data-tert-wave="ALL" style="width:auto; padding:5px 10px; font-size:11.5px;">Semua (${allMissing.length})</button>`);
+        waveLabels.forEach(lbl => {
+          const active = tertinggalWaveFilter === lbl;
+          html.push(`<button type="button" class="btn btn-sm ${active ? 'btn-gold' : 'btn-dark'}" data-tert-wave="${esc(lbl)}" style="width:auto; padding:5px 10px; font-size:11.5px;">${esc(lbl)} (${waveCounts.get(lbl)})</button>`);
+        });
+        chipsEl.innerHTML = html.join('');
+        chipsEl.querySelectorAll('[data-tert-wave]').forEach(btn => {
+          btn.addEventListener('click', () => {
+            tertinggalWaveFilter = btn.dataset.tertWave;
+            renderAdminTertinggalCard();
+          });
+        });
+      } else {
+        chipsEl.innerHTML = '';
+      }
+    }
+
+    const q = ($('admin-tertinggal-search')?.value || '').trim().toLowerCase();
+    const list = allMissing.filter(r => {
+      if (tertinggalWaveFilter !== 'ALL' && r.gelombang !== tertinggalWaveFilter) return false;
+      if (!q) return true;
+      return String(r.noUrut || '').toLowerCase().includes(q)
+        || String(r.nama || '').toLowerCase().includes(q)
+        || String(r.id || '').toLowerCase().includes(q)
+        || String(r.lembaga || '').toLowerCase().includes(q)
+        || String(r.gelombang || '').toLowerCase().includes(q);
+    });
+
+    if (!list.length) {
+      body.innerHTML = `<tr><td colspan="5" style="text-align:center; padding:18px; color:var(--muted);">${allMissing.length ? 'Tidak ada peserta yang cocok dengan filter / pencarian.' : 'Semua peserta gelombang sebelumnya sudah memiliki status L / TL.'}</td></tr>`;
+      return;
+    }
+
+    body.innerHTML = list.map(r => {
+      const missingText = r.pendingSubjs.map(s => subjShort[s] || s).join(', ');
+      const statusHtml = r.doneCount === 0
+        ? `<div style="color:#f87171; font-weight:800; font-size:12px;">0/8 • Belum hadir</div>`
+        : `<div style="color:#fbbf24; font-weight:800; font-size:12px;">${r.doneCount}/8 • Kurang ${r.pendingSubjs.length} mapel</div><div style="font-size:11px; color:var(--muted);">${esc(missingText)}</div>`;
+
+      return `<tr>
+        <td style="text-align:center; font-weight:700; color:var(--gold); white-space:nowrap;">${esc(r.noUrut || '–')}</td>
+        <td>
+          <div style="font-weight:700;">${esc(r.nama)}</div>
+          <div style="font-size:11.5px; color:var(--muted);">${esc(r.id)}${r.lembaga ? ' • ' + esc(r.lembaga) : ''}</div>
+        </td>
+        <td style="text-align:center;"><span class="badge" style="background:rgba(148,163,184,0.16); color:var(--text); border:1px solid rgba(148,163,184,0.35); white-space:nowrap;">${esc(r.gelombang)}</span></td>
+        <td>${statusHtml}</td>
+        <td style="text-align:center;">
+          <button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:5px 10px; font-size:11.5px;" data-tert-open="${esc(r.id)}" data-tert-subj="${esc(r.firstPending)}">✎ Buka</button>
+        </td>
+      </tr>`;
+    }).join('');
+
+    body.querySelectorAll('[data-tert-open]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        if (state.session && state.session.level === 'ADMIN') state.activeSubject = btn.dataset.tertSubj;
+        openGrading(btn.dataset.tertOpen);
       });
     });
   }
