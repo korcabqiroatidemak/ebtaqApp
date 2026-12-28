@@ -705,26 +705,32 @@
         <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
           <div>
             <h2 style="font-size:18px; font-weight:800;">Data Lembaga</h2>
-            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Baca &amp; edit langsung sheet <b>LEMBAGA</b> (TPQ, Kepala, WA, Gelombang, Shift).</div>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Baca &amp; edit langsung sheet <b>LEMBAGA</b> (filter Korcam, sembunyikan lembaga tertentu, atau cetak).</div>
           </div>
-          <span id="admin-lembaga-count" class="badge badge-gold">0 lembaga</span>
+          <div style="display:flex; align-items:center; gap:8px; flex-wrap:wrap;">
+            <span id="admin-lembaga-count" class="badge badge-gold">0 lembaga</span>
+            <button type="button" id="btn-print-lembaga" class="btn btn-gold btn-sm" style="width:auto; white-space:nowrap;">🖨 Cetak</button>
+          </div>
         </div>
         <div class="card">
-          <div class="field" style="margin-bottom:10px;">
-            <input id="admin-lembaga-search" class="input" type="search" placeholder="Cari TPQID, Korcam, nama TPQ, atau kepala...">
+          <div style="display:flex; gap:8px; align-items:center; margin-bottom:10px;">
+            <input id="admin-lembaga-search" class="input" type="search" placeholder="Cari Korcam, nama TPQ, atau kepala..." style="flex:1; min-width:0;">
+            <button type="button" id="btn-open-lembaga-filter" class="btn btn-dark" style="width:auto; white-space:nowrap; position:relative; height:42px; padding:0 14px; display:inline-flex; align-items:center; gap:6px; flex-shrink:0;" title="Filter Korcam & Lembaga">
+              <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><line x1="3" y1="6" x2="21" y2="6"/><line x1="6" y1="12" x2="18" y2="12"/><line x1="10" y1="18" x2="14" y2="18"/></svg>
+              <span>Filter</span>
+              <span id="lembaga-filter-badge" class="filter-count-badge hidden">0</span>
+            </button>
           </div>
           <div class="table-wrap">
             <table>
               <thead>
                 <tr>
-                  <th>TPQID</th>
+                  <th style="width:48px; text-align:center;">No</th>
                   <th>KORCAM</th>
                   <th>Nama TPQ</th>
                   <th>Kepala Lembaga</th>
                   <th>HP/WA</th>
-                  <th>GEL</th>
-                  <th>SHIFT</th>
-                  <th style="text-align:center;">Aksi</th>
+                  <th style="width:76px; text-align:center;">Aksi</th>
                 </tr>
               </thead>
               <tbody id="admin-lembaga-body"></tbody>
@@ -1193,6 +1199,40 @@
       <div style="display:flex; gap:8px; margin-top:14px;">
         <button type="button" id="btn-save-akun" class="btn btn-gold" style="flex:1;">Simpan ke Spreadsheet</button>
         <button type="button" id="btn-close-akun" class="btn btn-dark" style="flex:1;">Batal</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL FILTER KORCAM & LEMBAGA -->
+  <div id="modal-filter-lembaga" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:520px; max-height:86vh; display:flex; flex-direction:column;">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div>
+          <div class="modal-title" style="margin:0;">Filter Korcam &amp; Lembaga</div>
+          <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Hilangkan centang pada lembaga yang ingin disembunyikan dari tabel &amp; cetakan.</div>
+        </div>
+        <button type="button" id="btn-close-lemb-filter" class="btn btn-dark btn-sm" style="width:auto;">Tutup</button>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--gold); text-transform:uppercase; margin-bottom:6px;">Filter Korcam</div>
+        <div id="lemb-filter-korcam-list" style="display:flex; flex-wrap:wrap; gap:6px;"></div>
+      </div>
+
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:8px; margin-bottom:6px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--gold); text-transform:uppercase;">Tampilkan Lembaga</div>
+        <div style="display:flex; gap:6px;">
+          <button type="button" id="btn-lemb-show-all" class="btn btn-dark btn-sm" style="width:auto; padding:4px 8px; font-size:11px;">Tampilkan Semua</button>
+          <button type="button" id="btn-lemb-reset-filter" class="btn btn-dark btn-sm" style="width:auto; padding:4px 8px; font-size:11px;">Reset Filter</button>
+        </div>
+      </div>
+      <div class="field" style="margin-bottom:8px;">
+        <input id="lemb-filter-search" class="input" type="search" placeholder="Cari lembaga di daftar ini...">
+      </div>
+      <div id="lemb-filter-items" style="flex:1 1 auto; min-height:140px; overflow:auto; border:1px solid var(--border); border-radius:10px; padding:6px;"></div>
+
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" id="btn-apply-lemb-filter" class="btn btn-gold" style="flex:1;">Terapkan</button>
       </div>
     </div>
   </div>
