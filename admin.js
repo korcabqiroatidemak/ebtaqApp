@@ -839,8 +839,72 @@
 
   const lembagaFilterState = {
     korcams: new Set(),
-    hiddenIds: new Set()
+    hiddenIds: new Set(),
+    cols: {
+      kepala: true,
+      hp: true,
+      peserta: true
+    }
   };
+
+  function normLembagaKey(str) {
+    return String(str || '').trim().toLowerCase().replace(/\s+/g, ' ');
+  }
+
+  function buildLembagaPesertaStatsMap() {
+    const map = new Map();
+    const PASS_MIN = 6.0;
+    const addTo = (k, outcome) => {
+      if (!k) return;
+      if (!map.has(k)) map.set(k, { total: 0, l: 0, tl: 0, x: 0 });
+      const st = map.get(k);
+      st.total++;
+      st[outcome]++;
+    };
+    (state.participants || []).forEach(p => {
+      if (!p || !p.id) return;
+      const raw = normLembagaKey(p.lembaga);
+      if (!raw) return;
+
+      let count = 0;
+      let sum = 0;
+      let allFree = true;
+      let minScore = 999;
+      SUBJECT_NAMES.forEach(s => {
+        const g = getGrade(s, String(p.id));
+        if (g && g.total !== '' && g.total !== undefined && !isNaN(Number(g.total))) {
+          const val = Number(g.total);
+          sum += val;
+          count++;
+          if (val < minScore) minScore = val;
+          if (g.status !== 'FREE') allFree = false;
+        } else {
+          allFree = false;
+        }
+      });
+
+      const outcome = (count === 0 || sum === 0) ? 'x'
+        : ((allFree && count === SUBJECT_NAMES.length && minScore >= PASS_MIN) ? 'l' : 'tl');
+
+      addTo(raw, outcome);
+      if (raw.includes(' - ')) {
+        const afterDash = normLembagaKey(raw.split(' - ').slice(1).join(' - '));
+        if (afterDash && afterDash !== raw) addTo(afterDash, outcome);
+      }
+    });
+    return map;
+  }
+
+  function getLembagaPesertaStats(statsMap, l) {
+    const kTpq = normLembagaKey(l && l.namaTpq);
+    const kId = normLembagaKey(l && l.tpqId);
+    const kKor = normLembagaKey(l && l.korcam);
+    const kFull = (kKor && kTpq) ? (kKor + ' - ' + kTpq) : '';
+    return (kId && statsMap.get(kId))
+      || (kFull && statsMap.get(kFull))
+      || (kTpq && statsMap.get(kTpq))
+      || { total: 0, l: 0, tl: 0, x: 0 };
+  }
 
   function getFilteredLembagaRows() {
     const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
@@ -855,6 +919,12 @@
         || String(l.namaTpq || '').toLowerCase().includes(q)
         || String(l.kepala || '').toLowerCase().includes(q)
         || String(l.hp || '').toLowerCase().includes(q);
+    }).sort((a, b) => {
+      const ka = String(a.korcam || '').trim();
+      const kb = String(b.korcam || '').trim();
+      const cmpK = ka.localeCompare(kb, 'id', { sensitivity: 'base' });
+      if (cmpK !== 0) return cmpK;
+      return String(a.namaTpq || '').trim().localeCompare(String(b.namaTpq || '').trim(), 'id', { sensitivity: 'base' });
     });
   }
 
@@ -902,6 +972,15 @@
         lembagaFilterState.hiddenIds.clear();
         renderLembagaFilterModalContents();
         renderAdminLembaga();
+      });
+      ['kepala', 'hp', 'peserta'].forEach(colKey => {
+        const chk = $('chk-lemb-col-' + colKey);
+        if (!chk) return;
+        chk.checked = !!lembagaFilterState.cols[colKey];
+        chk.addEventListener('change', () => {
+          lembagaFilterState.cols[colKey] = chk.checked;
+          renderAdminLembaga();
+        });
       });
     }
   }
@@ -978,13 +1057,29 @@
       : '';
     const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
-    const trHtml = rows.map((l, idx) => `<tr>
-      <td style="text-align:center;">${idx + 1}</td>
-      <td>${esc(l.korcam || '')}</td>
-      <td><b>${esc(l.namaTpq || '')}</b></td>
-      <td>${esc(l.kepala || '')}</td>
-      <td style="white-space:nowrap;">${esc(l.hp || '')}</td>
-    </tr>`).join('');
+    const cols = lembagaFilterState.cols;
+    const statsMap = buildLembagaPesertaStatsMap();
+    let sumJml = 0, sumL = 0, sumTL = 0, sumX = 0;
+    const trHtml = rows.map((l, idx) => {
+      const st = getLembagaPesertaStats(statsMap, l);
+      sumJml += st.total; sumL += st.l; sumTL += st.tl; sumX += st.x;
+      return `<tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${esc(l.korcam || '')}</td>
+        <td><b>${esc(l.namaTpq || '')}</b></td>
+        ${cols.kepala ? `<td>${esc(l.kepala || '')}</td>` : ''}
+        ${cols.hp ? `<td style="white-space:nowrap;">${esc(l.hp || '')}</td>` : ''}
+        ${cols.peserta ? `<td style="text-align:center; font-weight:700;">${st.total}</td><td style="text-align:center;">${st.l}</td><td style="text-align:center;">${st.tl}</td><td style="text-align:center;">${st.x}</td>` : ''}
+      </tr>`;
+    }).join('');
+    const tfootSpan = 3 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0);
+    const tfootHtml = cols.peserta ? `<tfoot><tr style="background:#f1f5f9; font-weight:700;">
+      <td colspan="${tfootSpan}" style="text-align:right;">JUMLAH</td>
+      <td style="text-align:center;">${sumJml}</td>
+      <td style="text-align:center;">${sumL}</td>
+      <td style="text-align:center;">${sumTL}</td>
+      <td style="text-align:center;">${sumX}</td>
+    </tr></tfoot>` : '';
 
     const html = `<!DOCTYPE html>
 <html lang="id">
@@ -1021,11 +1116,12 @@
         <th style="width:36px; text-align:center;">No</th>
         <th style="width:120px;">Korcam</th>
         <th>Nama TPQ / Lembaga</th>
-        <th style="width:160px;">Kepala Lembaga</th>
-        <th style="width:110px;">HP / WA</th>
+        ${cols.kepala ? '<th style="width:155px;">Kepala Lembaga</th>' : ''}
+        ${cols.hp ? '<th style="width:105px;">HP / WA</th>' : ''}
+        ${cols.peserta ? '<th style="width:44px; text-align:center;">Jml</th><th style="width:38px; text-align:center;">L</th><th style="width:38px; text-align:center;">TL</th><th style="width:38px; text-align:center;">X</th>' : ''}
       </tr>
     </thead>
-    <tbody>${trHtml}</tbody>
+    <tbody>${trHtml}</tbody>${tfootHtml}
   </table>
   <script>window.onload = function(){ window.print(); };<\/script>
 </body>
@@ -1047,20 +1143,31 @@
     const body = $('admin-lembaga-body');
     const countEl = $('admin-lembaga-count');
     if (!body) return;
+    const cols = lembagaFilterState.cols;
+    $('th-lemb-kepala')?.classList.toggle('hidden', !cols.kepala);
+    $('th-lemb-hp')?.classList.toggle('hidden', !cols.hp);
+    ['jml', 'l', 'tl', 'x'].forEach(k => $('th-lemb-' + k)?.classList.toggle('hidden', !cols.peserta));
+    const colSpan = 4 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0) + (cols.peserta ? 4 : 0);
+
     const rows = getFilteredLembagaRows();
     if (countEl) countEl.textContent = rows.length + ' lembaga';
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--muted);">Tidak ada data lembaga yang tampil. Periksa filter atau klik Sinkronkan.</td></tr>';
+      body.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:20px; color:var(--muted);">Tidak ada data lembaga yang tampil. Periksa filter atau klik Sinkronkan.</td></tr>`;
       return;
     }
-    body.innerHTML = rows.map((l, idx) => `<tr>
-      <td style="text-align:center; font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${idx + 1}</td>
-      <td style="font-size:12px;">${esc(l.korcam)}</td>
-      <td style="font-weight:700;">${esc(l.namaTpq)}</td>
-      <td style="font-size:12px;">${esc(l.kepala)}</td>
-      <td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>
-      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
-    </tr>`).join('');
+    const statsMap = buildLembagaPesertaStatsMap();
+    body.innerHTML = rows.map((l, idx) => {
+      const st = getLembagaPesertaStats(statsMap, l);
+      return `<tr>
+        <td style="text-align:center; font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${idx + 1}</td>
+        <td style="font-size:12px;">${esc(l.korcam)}</td>
+        <td style="font-weight:700;">${esc(l.namaTpq)}</td>
+        ${cols.kepala ? `<td style="font-size:12px;">${esc(l.kepala)}</td>` : ''}
+        ${cols.hp ? `<td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>` : ''}
+        ${cols.peserta ? `<td style="text-align:center; font-weight:800;">${st.total}</td><td style="text-align:center; font-weight:700; color:#4ade80;">${st.l}</td><td style="text-align:center; font-weight:700; color:#f87171;">${st.tl}</td><td style="text-align:center; font-weight:700; color:var(--muted);">${st.x}</td>` : ''}
+        <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
+      </tr>`;
+    }).join('');
     body.querySelectorAll('[data-edit-lemb]').forEach(btn => {
       btn.addEventListener('click', () => openEditLembagaModal(btn.dataset.editLemb));
     });
