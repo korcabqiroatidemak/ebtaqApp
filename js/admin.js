@@ -711,15 +711,18 @@
         <td style="text-align:center;"><span class="badge" style="background:rgba(148,163,184,0.16); color:var(--text); border:1px solid rgba(148,163,184,0.35); white-space:nowrap;">${esc(r.gelombang)}</span></td>
         <td>${statusHtml}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:5px 10px; font-size:11.5px;" data-tert-open="${esc(r.id)}" data-tert-subj="${esc(r.firstPending)}">✎ Buka</button>
+          <button type="button" class="btn btn-gold btn-sm" style="width:auto; padding:5px 10px; font-size:11.5px; white-space:nowrap;" data-tert-open="${esc(r.id)}">✎ Pindah Gel.</button>
         </td>
       </tr>`;
     }).join('');
 
     body.querySelectorAll('[data-tert-open]').forEach(btn => {
       btn.addEventListener('click', () => {
-        if (state.session && state.session.level === 'ADMIN') state.activeSubject = btn.dataset.tertSubj;
-        openGrading(btn.dataset.tertOpen);
+        openEditPesertaModal(btn.dataset.tertOpen);
+        setTimeout(() => {
+          const gelInp = $('edit-pes-gel');
+          if (gelInp) { gelInp.focus(); gelInp.select && gelInp.select(); }
+        }, 60);
       });
     });
   }
@@ -1117,6 +1120,7 @@
         safeSave();
         $('modal-edit-peserta').classList.add('hidden');
         renderAdminPeserta();
+        if (state.currentView === 'admin-sedang-ujian') renderAdminSedangUjian();
         toast('Identitas peserta tersimpan ke spreadsheet!');
       } else {
         toast('Gagal simpan: ' + ((data && data.error) || 'Respons tidak valid'));
