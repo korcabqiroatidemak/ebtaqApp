@@ -855,6 +855,12 @@
         || String(l.namaTpq || '').toLowerCase().includes(q)
         || String(l.kepala || '').toLowerCase().includes(q)
         || String(l.hp || '').toLowerCase().includes(q);
+    }).sort((a, b) => {
+      const ka = String(a.korcam || '').trim();
+      const kb = String(b.korcam || '').trim();
+      const cmpK = ka.localeCompare(kb, 'id', { sensitivity: 'base' });
+      if (cmpK !== 0) return cmpK;
+      return String(a.namaTpq || '').trim().localeCompare(String(b.namaTpq || '').trim(), 'id', { sensitivity: 'base' });
     });
   }
 
@@ -1008,8 +1014,8 @@
 </head>
 <body>
   <div class="head">
-    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
-    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
+    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
+    <div class="sub">${esc(korcamLabel)}</div>
   </div>
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
