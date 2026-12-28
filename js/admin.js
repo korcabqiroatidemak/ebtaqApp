@@ -75,18 +75,25 @@
 
   let lastMonitorRows = [];
 
+  let monitorKpiDelegated = false;
   function bindMonitorHeaderKpiClicks() {
-    document.querySelectorAll('.mon-th-kpi[data-kpi-subj]').forEach(th => {
-      if (th.dataset.kpiBound) return;
-      th.dataset.kpiBound = '1';
-      th.addEventListener('click', () => openMonitorSubjectKpiModal(th.dataset.kpiSubj));
+    if (monitorKpiDelegated) return;
+    monitorKpiDelegated = true;
+    document.addEventListener('click', e => {
+      const th = e.target && e.target.closest ? e.target.closest('.mon-th-kpi[data-kpi-subj]') : null;
+      if (!th) return;
+      e.preventDefault();
+      e.stopPropagation();
+      openMonitorSubjectKpiModal(th.dataset.kpiSubj);
     });
   }
 
   function openMonitorSubjectKpiModal(subj) {
     const modal = $('modal-monitor-kpi');
     if (!modal) return;
-    const rows = Array.isArray(lastMonitorRows) ? lastMonitorRows : [];
+    const rows = (Array.isArray(lastMonitorRows) && lastMonitorRows.length)
+      ? lastMonitorRows
+      : (state.participants || []).filter(p => matchesSharedPesertaFilter(p));
     const total = rows.length;
     const PASS_MIN = 6.0;
 
@@ -830,33 +837,229 @@
     });
   }
 
+  const lembagaFilterState = {
+    korcams: new Set(),
+    hiddenIds: new Set()
+  };
+
+  function getFilteredLembagaRows() {
+    const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
+    const q = ($('admin-lembaga-search')?.value || '').trim().toLowerCase();
+    return listAll.filter(l => {
+      const k = String(l.korcam || '').trim();
+      const id = String(l.tpqId || l.namaTpq || '');
+      if (lembagaFilterState.korcams.size && !lembagaFilterState.korcams.has(k)) return false;
+      if (lembagaFilterState.hiddenIds.has(id)) return false;
+      if (!q) return true;
+      return k.toLowerCase().includes(q)
+        || String(l.namaTpq || '').toLowerCase().includes(q)
+        || String(l.kepala || '').toLowerCase().includes(q)
+        || String(l.hp || '').toLowerCase().includes(q);
+    });
+  }
+
+  function updateLembagaFilterBadge() {
+    const badge = $('lembaga-filter-badge');
+    if (!badge) return;
+    const total = lembagaFilterState.korcams.size + lembagaFilterState.hiddenIds.size;
+    badge.textContent = String(total);
+    badge.classList.toggle('hidden', total === 0);
+  }
+
+  let lembagaToolbarBound = false;
+  function bindLembagaToolbarEvents() {
+    if (lembagaToolbarBound) return;
+    lembagaToolbarBound = true;
+    const openBtn = $('btn-open-lembaga-filter');
+    if (openBtn) openBtn.addEventListener('click', openLembagaFilterModal);
+    const printBtn = $('btn-print-lembaga');
+    if (printBtn) printBtn.addEventListener('click', printAdminLembaga);
+  }
+
+  function openLembagaFilterModal() {
+    const modal = $('modal-filter-lembaga');
+    if (!modal) return;
+    renderLembagaFilterModalContents();
+    modal.classList.remove('hidden');
+
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      const closeModal = () => modal.classList.add('hidden');
+      $('btn-close-lemb-filter')?.addEventListener('click', closeModal);
+      $('btn-apply-lemb-filter')?.addEventListener('click', () => {
+        closeModal();
+        renderAdminLembaga();
+      });
+      modal.addEventListener('click', e => { if (e.target === modal) closeModal(); });
+      $('lemb-filter-search')?.addEventListener('input', renderLembagaFilterModalItems);
+      $('btn-lemb-show-all')?.addEventListener('click', () => {
+        lembagaFilterState.hiddenIds.clear();
+        renderLembagaFilterModalItems();
+        renderAdminLembaga();
+      });
+      $('btn-lemb-reset-filter')?.addEventListener('click', () => {
+        lembagaFilterState.korcams.clear();
+        lembagaFilterState.hiddenIds.clear();
+        renderLembagaFilterModalContents();
+        renderAdminLembaga();
+      });
+    }
+  }
+
+  function renderLembagaFilterModalContents() {
+    const korcamWrap = $('lemb-filter-korcam-list');
+    if (korcamWrap) {
+      const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
+      const korcams = Array.from(new Set(listAll.map(l => String(l.korcam || '').trim()).filter(Boolean))).sort((a, b) => a.localeCompare(b, 'id'));
+      korcamWrap.innerHTML = korcams.map(k => {
+        const active = lembagaFilterState.korcams.has(k);
+        return `<button type="button" class="btn btn-sm ${active ? 'btn-gold' : 'btn-dark'}" data-lf-korcam="${esc(k)}" style="width:auto; padding:5px 10px; font-size:11.5px;">${esc(k)}</button>`;
+      }).join('') || '<span style="font-size:12px; color:var(--muted);">Belum ada data Korcam.</span>';
+      korcamWrap.querySelectorAll('[data-lf-korcam]').forEach(btn => {
+        btn.addEventListener('click', () => {
+          const k = btn.dataset.lfKorcam;
+          if (lembagaFilterState.korcams.has(k)) lembagaFilterState.korcams.delete(k);
+          else lembagaFilterState.korcams.add(k);
+          renderLembagaFilterModalContents();
+          renderAdminLembaga();
+        });
+      });
+    }
+    renderLembagaFilterModalItems();
+  }
+
+  function renderLembagaFilterModalItems() {
+    const wrap = $('lemb-filter-items');
+    if (!wrap) return;
+    const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
+    const q = ($('lemb-filter-search')?.value || '').trim().toLowerCase();
+    const candidates = listAll.filter(l => {
+      const k = String(l.korcam || '').trim();
+      if (lembagaFilterState.korcams.size && !lembagaFilterState.korcams.has(k)) return false;
+      if (!q) return true;
+      return k.toLowerCase().includes(q) || String(l.namaTpq || '').toLowerCase().includes(q) || String(l.kepala || '').toLowerCase().includes(q);
+    });
+    if (!candidates.length) {
+      wrap.innerHTML = '<div style="text-align:center; padding:16px; color:var(--muted); font-size:12px;">Tidak ada lembaga yang cocok.</div>';
+      return;
+    }
+    wrap.innerHTML = candidates.map(l => {
+      const id = String(l.tpqId || l.namaTpq || '');
+      const visible = !lembagaFilterState.hiddenIds.has(id);
+      return `<label style="display:flex; align-items:center; gap:9px; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12.5px;">
+        <input type="checkbox" data-lf-id="${esc(id)}" ${visible ? 'checked' : ''} style="width:16px; height:16px; accent-color:var(--gold); flex-shrink:0;">
+        <span style="flex:1; min-width:0;">
+          <b style="display:block;">${esc(l.namaTpq || id)}</b>
+          <span style="font-size:11px; color:var(--muted);">${esc(l.korcam || '-')}${l.kepala ? ' • ' + esc(l.kepala) : ''}</span>
+        </span>
+      </label>`;
+    }).join('');
+    wrap.querySelectorAll('input[data-lf-id]').forEach(chk => {
+      chk.addEventListener('change', () => {
+        const id = chk.dataset.lfId;
+        if (chk.checked) lembagaFilterState.hiddenIds.delete(id);
+        else lembagaFilterState.hiddenIds.add(id);
+        renderAdminLembaga();
+      });
+    });
+  }
+
+  function printAdminLembaga() {
+    const rows = getFilteredLembagaRows();
+    if (!rows.length) {
+      toast('Tidak ada data lembaga untuk dicetak.');
+      return;
+    }
+    const korcamLabel = lembagaFilterState.korcams.size
+      ? 'Korcam: ' + Array.from(lembagaFilterState.korcams).join(', ')
+      : 'Semua Korcam';
+    const hiddenNote = lembagaFilterState.hiddenIds.size
+      ? ' • ' + lembagaFilterState.hiddenIds.size + ' lembaga disembunyikan'
+      : '';
+    const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
+
+    const trHtml = rows.map((l, idx) => `<tr>
+      <td style="text-align:center;">${idx + 1}</td>
+      <td>${esc(l.korcam || '')}</td>
+      <td><b>${esc(l.namaTpq || '')}</b></td>
+      <td>${esc(l.kepala || '')}</td>
+      <td style="white-space:nowrap;">${esc(l.hp || '')}</td>
+    </tr>`).join('');
+
+    const html = `<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<title>Cetak Data Lembaga E-EBTAQ</title>
+<style>
+  @page { size: 215mm 330mm; margin: 12mm; }
+  * { box-sizing: border-box; }
+  body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; font-size: 11px; }
+  .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
+  .head h1 { font-size: 15px; margin: 0 0 3px; letter-spacing: 0.3px; }
+  .head .sub { font-size: 10.5px; color: #333; }
+  .meta { display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px; }
+  table { width: 100%; border-collapse: collapse; }
+  thead { display: table-header-group; }
+  th, td { border: 1px solid #222; padding: 5px 6px; text-align: left; vertical-align: middle; }
+  th { background: #f1f5f9; font-size: 10.5px; text-transform: uppercase; }
+  tr { page-break-inside: avoid; }
+</style>
+</head>
+<body>
+  <div class="head">
+    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
+    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
+  </div>
+  <div class="meta">
+    <span>Total Lembaga: <b>${rows.length}</b></span>
+    <span>Dicetak: ${esc(dateStr)}</span>
+  </div>
+  <table>
+    <thead>
+      <tr>
+        <th style="width:36px; text-align:center;">No</th>
+        <th style="width:120px;">Korcam</th>
+        <th>Nama TPQ / Lembaga</th>
+        <th style="width:160px;">Kepala Lembaga</th>
+        <th style="width:110px;">HP / WA</th>
+      </tr>
+    </thead>
+    <tbody>${trHtml}</tbody>
+  </table>
+  <script>window.onload = function(){ window.print(); };<\/script>
+</body>
+</html>`;
+
+    const win = window.open('', '_blank');
+    if (!win) {
+      toast('Popup diblokir browser. Izinkan popup untuk mencetak.');
+      return;
+    }
+    win.document.open();
+    win.document.write(html);
+    win.document.close();
+  }
+
   function renderAdminLembaga() {
+    bindLembagaToolbarEvents();
+    updateLembagaFilterBadge();
     const body = $('admin-lembaga-body');
     const countEl = $('admin-lembaga-count');
     if (!body) return;
-    const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
-    const q = ($('admin-lembaga-search')?.value || '').trim().toLowerCase();
-    const rows = listAll.filter(l =>
-      !q ||
-      String(l.tpqId || '').toLowerCase().includes(q) ||
-      String(l.korcam || '').toLowerCase().includes(q) ||
-      String(l.namaTpq || '').toLowerCase().includes(q) ||
-      String(l.kepala || '').toLowerCase().includes(q)
-    );
+    const rows = getFilteredLembagaRows();
     if (countEl) countEl.textContent = rows.length + ' lembaga';
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="8" style="text-align:center; padding:20px; color:var(--muted);">Belum ada data lembaga. Pastikan api-penguji.gs versi terbaru sudah di-deploy lalu klik Sinkronkan.</td></tr>';
+      body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--muted);">Tidak ada data lembaga yang tampil. Periksa filter atau klik Sinkronkan.</td></tr>';
       return;
     }
-    body.innerHTML = rows.map(l => `<tr>
-      <td style="font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${esc(l.tpqId)}</td>
+    body.innerHTML = rows.map((l, idx) => `<tr>
+      <td style="text-align:center; font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${idx + 1}</td>
       <td style="font-size:12px;">${esc(l.korcam)}</td>
       <td style="font-weight:700;">${esc(l.namaTpq)}</td>
       <td style="font-size:12px;">${esc(l.kepala)}</td>
       <td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>
-      <td style="font-size:12px; white-space:nowrap;">${esc(l.gel || '–')}</td>
-      <td style="font-size:12px; white-space:nowrap;">${esc(l.shift || '–')}</td>
-      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
+      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
     </tr>`).join('');
     body.querySelectorAll('[data-edit-lemb]').forEach(btn => {
       btn.addEventListener('click', () => openEditLembagaModal(btn.dataset.editLemb));
