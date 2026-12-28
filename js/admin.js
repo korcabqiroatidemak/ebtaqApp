@@ -73,6 +73,107 @@
     });
   }
 
+  let lastMonitorRows = [];
+
+  function bindMonitorHeaderKpiClicks() {
+    document.querySelectorAll('.mon-th-kpi[data-kpi-subj]').forEach(th => {
+      if (th.dataset.kpiBound) return;
+      th.dataset.kpiBound = '1';
+      th.addEventListener('click', () => openMonitorSubjectKpiModal(th.dataset.kpiSubj));
+    });
+  }
+
+  function openMonitorSubjectKpiModal(subj) {
+    const modal = $('modal-monitor-kpi');
+    if (!modal) return;
+    const rows = Array.isArray(lastMonitorRows) ? lastMonitorRows : [];
+    const total = rows.length;
+    const PASS_MIN = 6.0;
+
+    let graded = 0;
+    let passCount = 0;
+    let failCount = 0;
+    let tkCount = 0;
+    let sum = 0;
+    let avgDenom = 0;
+    let maxScore = -1;
+
+    if (subj === 'ALL') {
+      rows.forEach(p => {
+        const pid = String(p.id);
+        let allFree = true;
+        let anyFail = false;
+        let hasAnyPos = false;
+        SUBJECT_NAMES.forEach(s => {
+          const g = getGrade(s, pid);
+          if (!g) {
+            allFree = false;
+          } else {
+            const sc = Number(g.total) || 0;
+            if (sc > 0) hasAnyPos = true;
+            if (g.status === 'FREE') {
+              sum += sc;
+              avgDenom++;
+              if (sc > maxScore) maxScore = sc;
+              if (sc < PASS_MIN) anyFail = true;
+            } else {
+              allFree = false;
+            }
+          }
+        });
+        if (!hasAnyPos) tkCount++;
+        if (allFree) {
+          graded++;
+          if (anyFail) failCount++;
+          else passCount++;
+        }
+      });
+    } else {
+      rows.forEach(p => {
+        const g = getGrade(subj, String(p.id));
+        if (!g) {
+          tkCount++;
+          return;
+        }
+        graded++;
+        if (g.status === 'FREE') {
+          const sc = Number(g.total) || 0;
+          sum += sc;
+          avgDenom++;
+          if (sc > maxScore) maxScore = sc;
+          if (sc >= PASS_MIN) passCount++;
+          else failCount++;
+        }
+      });
+    }
+
+    const ungraded = Math.max(0, total - graded);
+    const pct = total ? Math.round((graded / total) * 100) : 0;
+    const hasFilter = PESERTA_FILTER_DEFS.some(d => pesertaFilterState[d.key].size > 0);
+    const scopeLabel = hasFilter ? 'Sesuai Filter Aktif' : 'Semua Gelombang';
+
+    $('mkpi-title').textContent = subj === 'ALL' ? 'KPI Gabungan (8 Mapel)' : 'KPI ' + subj;
+    $('mkpi-sub').textContent = scopeLabel + ' • ' + total + ' peserta';
+    $('mkpi-graded').textContent = String(graded);
+    $('mkpi-total').textContent = String(total);
+    $('mkpi-ungraded').textContent = String(ungraded);
+    $('mkpi-progress-bar').style.width = pct + '%';
+    $('mkpi-pass').textContent = String(passCount);
+    $('mkpi-fail').textContent = String(failCount);
+    $('mkpi-tk').textContent = String(tkCount);
+    $('mkpi-max').textContent = maxScore >= 0 ? maxScore.toFixed(2) : '-';
+    $('mkpi-avg').textContent = avgDenom > 0 ? (sum / avgDenom).toFixed(2) : '-';
+    $('mkpi-foot').textContent = (subj === 'ALL' ? 'Ringkasan gabungan 8 mata uji' : 'Mata uji ' + subj) + ' • ' + scopeLabel + ' (KKM ≥ 6.0 • maks. 9.0)';
+
+    modal.classList.remove('hidden');
+    if (!modal.dataset.bound) {
+      modal.dataset.bound = '1';
+      const closeBtn = $('btn-close-mkpi');
+      if (closeBtn) closeBtn.addEventListener('click', () => modal.classList.add('hidden'));
+      modal.addEventListener('click', e => { if (e.target === modal) modal.classList.add('hidden'); });
+    }
+  }
+
   function renderRekap() {
     populateMonitorFilters();
     const PASS_MIN = 6.0;
@@ -88,6 +189,8 @@
       return mQ && matchesSharedPesertaFilter(p);
     });
 
+    lastMonitorRows = rows;
+    bindMonitorHeaderKpiClicks();
     const summaryTotalEl = $('rekap-summary-total');
     const hasActiveFilter = PESERTA_FILTER_DEFS.some(d => pesertaFilterState[d.key].size > 0);
     if (summaryTotalEl) summaryTotalEl.textContent = rows.length + ' peserta' + (hasActiveFilter ? ' (Filter)' : ' (Semua)');

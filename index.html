@@ -482,15 +482,15 @@
                 <tr>
                   <th style="width:42px; text-align:center;">No</th>
                   <th>Nama Lengkap</th>
-                  <th style="text-align:center;">N. FSH<div id="mon-cnt-Fashohah" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. TRL<div id="mon-cnt-Tartil" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. GRB<div id="mon-cnt-Gharib" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. TJW<div id="mon-cnt-Tajwid" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. DDH<div id="mon-cnt-DDH" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. SSP<div id="mon-cnt-SSP" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. SLT<div id="mon-cnt-Sholat" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">N. WDL<div id="mon-cnt-Wudhu" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
-                  <th style="text-align:center;">L / TL<div id="mon-cnt-ALL" style="font-size:10px; font-weight:700; color:#4ade80; margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Fashohah" title="Klik untuk lihat KPI Fashohah" style="text-align:center; cursor:pointer;">N. FSH<div id="mon-cnt-Fashohah" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Tartil" title="Klik untuk lihat KPI Tartil" style="text-align:center; cursor:pointer;">N. TRL<div id="mon-cnt-Tartil" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Gharib" title="Klik untuk lihat KPI Gharib" style="text-align:center; cursor:pointer;">N. GRB<div id="mon-cnt-Gharib" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Tajwid" title="Klik untuk lihat KPI Tajwid" style="text-align:center; cursor:pointer;">N. TJW<div id="mon-cnt-Tajwid" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="DDH" title="Klik untuk lihat KPI DDH" style="text-align:center; cursor:pointer;">N. DDH<div id="mon-cnt-DDH" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="SSP" title="Klik untuk lihat KPI SSP" style="text-align:center; cursor:pointer;">N. SSP<div id="mon-cnt-SSP" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Sholat" title="Klik untuk lihat KPI Sholat" style="text-align:center; cursor:pointer;">N. SLT<div id="mon-cnt-Sholat" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="Wudhu" title="Klik untuk lihat KPI Wudhu" style="text-align:center; cursor:pointer;">N. WDL<div id="mon-cnt-Wudhu" style="font-size:10px; font-weight:700; color:var(--gold); margin-top:2px; white-space:nowrap;">(0/0)</div></th>
+                  <th class="mon-th-kpi" data-kpi-subj="ALL" title="Klik untuk lihat KPI Gabungan 8 Mapel" style="text-align:center; cursor:pointer;">L / TL<div id="mon-cnt-ALL" style="font-size:10px; font-weight:700; color:#4ade80; margin-top:2px; white-space:nowrap;">(0/0)</div></th>
                 </tr>
               </thead>
               <tbody id="monitor-matrix-body"></tbody>
@@ -1017,6 +1017,66 @@
   <script src="js/app.js"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
+  <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->
+  <div id="modal-monitor-kpi" class="modal-backdrop hidden">
+    <div class="modal-card" style="max-width:400px; padding:18px 16px;">
+      <div class="row-between" style="margin-bottom:12px;">
+        <div>
+          <div id="mkpi-title" style="font-size:16px; font-weight:800;">KPI Mata Uji</div>
+          <div id="mkpi-sub" style="font-size:11.5px; color:var(--muted); margin-top:2px;">-</div>
+        </div>
+        <button type="button" id="btn-close-mkpi" class="btn btn-dark btn-sm" style="width:auto;">Tutup</button>
+      </div>
+
+      <div style="background:var(--surface); border:1px solid var(--border); border-radius:14px; padding:14px 16px;">
+        <div style="display:flex; justify-content:space-between; align-items:flex-end; gap:8px; margin-bottom:10px;">
+          <div>
+            <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase; letter-spacing:0.4px;">Progres Ujian</div>
+            <div style="font-size:26px; font-weight:800; line-height:1.1; margin-top:2px;">
+              <span id="mkpi-graded" style="color:var(--gold);">0</span>
+              <span style="font-size:14px; color:var(--muted); font-weight:600;"> / <span id="mkpi-total">0</span> peserta</span>
+            </div>
+          </div>
+          <div style="text-align:right;">
+            <div style="font-size:11px; color:var(--muted); font-weight:700; text-transform:uppercase;">Belum Diuji</div>
+            <div id="mkpi-ungraded" style="font-size:20px; font-weight:800; color:var(--text); line-height:1.1; margin-top:2px;">0</div>
+          </div>
+        </div>
+        <div style="height:8px; background:var(--surface-2); border-radius:999px; overflow:hidden; border:1px solid var(--border); margin-bottom:12px;">
+          <div id="mkpi-progress-bar" style="height:100%; width:0%; background:var(--gold); border-radius:999px; transition:width 0.3s ease;"></div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(3, minmax(0, 1fr)); gap:8px; margin-bottom:8px;">
+          <div style="background:rgba(34,197,94,0.1); border:1px solid rgba(34,197,94,0.3); border-radius:10px; padding:9px 8px; text-align:center;">
+            <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Lulus</div>
+            <div id="mkpi-pass" style="font-size:20px; font-weight:800; color:#4ade80; margin-top:2px;">0</div>
+          </div>
+          <div style="background:rgba(239,68,68,0.1); border:1px solid rgba(239,68,68,0.3); border-radius:10px; padding:9px 8px; text-align:center;">
+            <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Tdk Lulus</div>
+            <div id="mkpi-fail" style="font-size:20px; font-weight:800; color:#f87171; margin-top:2px;">0</div>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 8px; text-align:center;">
+            <div style="font-size:10px; color:var(--muted); font-weight:700; text-transform:uppercase;">Tanpa Ket.</div>
+            <div id="mkpi-tk" style="font-size:20px; font-weight:800; color:var(--muted); margin-top:2px;">0</div>
+          </div>
+        </div>
+
+        <div style="display:grid; grid-template-columns:repeat(2, minmax(0, 1fr)); gap:8px;">
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; color:var(--muted); font-weight:700;">Maksimal</span>
+            <span id="mkpi-max" style="font-size:19px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums;">-</span>
+          </div>
+          <div style="background:var(--surface-2); border:1px solid var(--border); border-radius:10px; padding:9px 12px; display:flex; justify-content:space-between; align-items:center;">
+            <span style="font-size:11px; color:var(--muted); font-weight:700;">Rata-rata</span>
+            <span id="mkpi-avg" style="font-size:19px; font-weight:800; color:var(--gold); font-variant-numeric:tabular-nums;">-</span>
+          </div>
+        </div>
+
+        <div id="mkpi-foot" style="font-size:11px; color:var(--muted); text-align:center; margin-top:10px;">KKM ≥ 6.0 • maks. 9.0</div>
+      </div>
+    </div>
+  </div>
+
   <!-- MODAL DETAIL MONITORING PER MAPEL -->
   <div id="modal-monitor-detail" class="modal-backdrop hidden">
     <div class="modal-card" style="max-width:560px; max-height:85vh; display:flex; flex-direction:column;">
