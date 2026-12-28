@@ -839,8 +839,48 @@
 
   const lembagaFilterState = {
     korcams: new Set(),
-    hiddenIds: new Set()
+    hiddenIds: new Set(),
+    cols: {
+      kepala: true,
+      hp: true,
+      peserta: true
+    }
   };
+
+  function buildLembagaPesertaStatsMap() {
+    const map = new Map();
+    const PASS_MIN = 6.0;
+    (state.participants || []).forEach(p => {
+      if (!p || !p.id) return;
+      const key = String(p.lembaga || '').trim().toLowerCase();
+      if (!key) return;
+      if (!map.has(key)) map.set(key, { total: 0, l: 0, tl: 0, x: 0 });
+      const st = map.get(key);
+      st.total++;
+
+      let count = 0;
+      let sum = 0;
+      let allFree = true;
+      let minScore = 999;
+      SUBJECT_NAMES.forEach(s => {
+        const g = getGrade(s, String(p.id));
+        if (g && g.total !== '' && g.total !== undefined && !isNaN(Number(g.total))) {
+          const val = Number(g.total);
+          sum += val;
+          count++;
+          if (val < minScore) minScore = val;
+          if (g.status !== 'FREE') allFree = false;
+        } else {
+          allFree = false;
+        }
+      });
+
+      if (count === 0 || sum === 0) st.x++;
+      else if (allFree && count === SUBJECT_NAMES.length && minScore >= PASS_MIN) st.l++;
+      else st.tl++;
+    });
+    return map;
+  }
 
   function getFilteredLembagaRows() {
     const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
@@ -908,6 +948,15 @@
         lembagaFilterState.hiddenIds.clear();
         renderLembagaFilterModalContents();
         renderAdminLembaga();
+      });
+      ['kepala', 'hp', 'peserta'].forEach(colKey => {
+        const chk = $('chk-lemb-col-' + colKey);
+        if (!chk) return;
+        chk.checked = !!lembagaFilterState.cols[colKey];
+        chk.addEventListener('change', () => {
+          lembagaFilterState.cols[colKey] = chk.checked;
+          renderAdminLembaga();
+        });
       });
     }
   }
@@ -984,13 +1033,20 @@
       : '';
     const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
-    const trHtml = rows.map((l, idx) => `<tr>
-      <td style="text-align:center;">${idx + 1}</td>
-      <td>${esc(l.korcam || '')}</td>
-      <td><b>${esc(l.namaTpq || '')}</b></td>
-      <td>${esc(l.kepala || '')}</td>
-      <td style="white-space:nowrap;">${esc(l.hp || '')}</td>
-    </tr>`).join('');
+    const cols = lembagaFilterState.cols;
+    const statsMap = buildLembagaPesertaStatsMap();
+    const trHtml = rows.map((l, idx) => {
+      const st = statsMap.get(String(l.namaTpq || '').trim().toLowerCase()) || { total: 0, l: 0, tl: 0, x: 0 };
+      const pesText = st.total ? `${st.total} (${st.l}/${st.tl}/${st.x})` : '0';
+      return `<tr>
+        <td style="text-align:center;">${idx + 1}</td>
+        <td>${esc(l.korcam || '')}</td>
+        <td><b>${esc(l.namaTpq || '')}</b></td>
+        ${cols.kepala ? `<td>${esc(l.kepala || '')}</td>` : ''}
+        ${cols.hp ? `<td style="white-space:nowrap;">${esc(l.hp || '')}</td>` : ''}
+        ${cols.peserta ? `<td style="text-align:center; white-space:nowrap;">${pesText}</td>` : ''}
+      </tr>`;
+    }).join('');
 
     const html = `<!DOCTYPE html>
 <html lang="id">
@@ -1014,8 +1070,8 @@
 </head>
 <body>
   <div class="head">
-    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
-    <div class="sub">${esc(korcamLabel)}</div>
+    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
+    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
   </div>
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
@@ -1027,8 +1083,9 @@
         <th style="width:36px; text-align:center;">No</th>
         <th style="width:120px;">Korcam</th>
         <th>Nama TPQ / Lembaga</th>
-        <th style="width:160px;">Kepala Lembaga</th>
-        <th style="width:110px;">HP / WA</th>
+        ${cols.kepala ? '<th style="width:155px;">Kepala Lembaga</th>' : ''}
+        ${cols.hp ? '<th style="width:105px;">HP / WA</th>' : ''}
+        ${cols.peserta ? '<th style="width:105px; text-align:center;">Peserta [L/TL/X]</th>' : ''}
       </tr>
     </thead>
     <tbody>${trHtml}</tbody>
@@ -1053,20 +1110,34 @@
     const body = $('admin-lembaga-body');
     const countEl = $('admin-lembaga-count');
     if (!body) return;
+    const cols = lembagaFilterState.cols;
+    $('th-lemb-kepala')?.classList.toggle('hidden', !cols.kepala);
+    $('th-lemb-hp')?.classList.toggle('hidden', !cols.hp);
+    $('th-lemb-peserta')?.classList.toggle('hidden', !cols.peserta);
+    const colSpan = 4 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0) + (cols.peserta ? 1 : 0);
+
     const rows = getFilteredLembagaRows();
     if (countEl) countEl.textContent = rows.length + ' lembaga';
     if (!rows.length) {
-      body.innerHTML = '<tr><td colspan="6" style="text-align:center; padding:20px; color:var(--muted);">Tidak ada data lembaga yang tampil. Periksa filter atau klik Sinkronkan.</td></tr>';
+      body.innerHTML = `<tr><td colspan="${colSpan}" style="text-align:center; padding:20px; color:var(--muted);">Tidak ada data lembaga yang tampil. Periksa filter atau klik Sinkronkan.</td></tr>`;
       return;
     }
-    body.innerHTML = rows.map((l, idx) => `<tr>
-      <td style="text-align:center; font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${idx + 1}</td>
-      <td style="font-size:12px;">${esc(l.korcam)}</td>
-      <td style="font-weight:700;">${esc(l.namaTpq)}</td>
-      <td style="font-size:12px;">${esc(l.kepala)}</td>
-      <td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>
-      <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
-    </tr>`).join('');
+    const statsMap = buildLembagaPesertaStatsMap();
+    body.innerHTML = rows.map((l, idx) => {
+      const st = statsMap.get(String(l.namaTpq || '').trim().toLowerCase()) || { total: 0, l: 0, tl: 0, x: 0 };
+      const pesHtml = st.total
+        ? `<div style="font-weight:800; font-size:12.5px;">${st.total}</div><div style="font-size:10.5px; white-space:nowrap;"><span style="color:#4ade80; font-weight:700;">L:${st.l}</span> · <span style="color:#f87171; font-weight:700;">TL:${st.tl}</span> · <span style="color:var(--muted); font-weight:700;">X:${st.x}</span></div>`
+        : '<span style="color:var(--muted); font-size:12px;">0</span>';
+      return `<tr>
+        <td style="text-align:center; font-size:12px; color:var(--gold); font-weight:700; white-space:nowrap;">${idx + 1}</td>
+        <td style="font-size:12px;">${esc(l.korcam)}</td>
+        <td style="font-weight:700;">${esc(l.namaTpq)}</td>
+        ${cols.kepala ? `<td style="font-size:12px;">${esc(l.kepala)}</td>` : ''}
+        ${cols.hp ? `<td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>` : ''}
+        ${cols.peserta ? `<td style="text-align:center;">${pesHtml}</td>` : ''}
+        <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
+      </tr>`;
+    }).join('');
     body.querySelectorAll('[data-edit-lemb]').forEach(btn => {
       btn.addEventListener('click', () => openEditLembagaModal(btn.dataset.editLemb));
     });

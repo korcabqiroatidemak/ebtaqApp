@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/style.css?v=47">
+  <link rel="stylesheet" href="css/style.css?v=49">
 </head>
 <body>
 
@@ -728,8 +728,9 @@
                   <th style="width:48px; text-align:center;">No</th>
                   <th>KORCAM</th>
                   <th>Nama TPQ</th>
-                  <th>Kepala Lembaga</th>
-                  <th>HP/WA</th>
+                  <th id="th-lemb-kepala">Kepala Lembaga</th>
+                  <th id="th-lemb-hp">HP/WA</th>
+                  <th id="th-lemb-peserta" style="text-align:center;">Peserta [L/TL/X]</th>
                   <th style="width:76px; text-align:center;">Aksi</th>
                 </tr>
               </thead>
@@ -1016,11 +1017,11 @@
 
 </div>
 
-  <script src="js/config.js?v=47"></script>
-  <script src="js/scanner.js?v=47"></script>
-  <script src="js/admin.js?v=47"></script>
-  <script src="js/pesan.js?v=47"></script>
-  <script src="js/app.js?v=47"></script>
+  <script src="js/config.js?v=49"></script>
+  <script src="js/scanner.js?v=49"></script>
+  <script src="js/admin.js?v=49"></script>
+  <script src="js/pesan.js?v=49"></script>
+  <script src="js/app.js?v=49"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
   <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->
@@ -1212,6 +1213,15 @@
           <div style="font-size:11.5px; color:var(--muted); margin-top:2px;">Hilangkan centang pada lembaga yang ingin disembunyikan dari tabel &amp; cetakan.</div>
         </div>
         <button type="button" id="btn-close-lemb-filter" class="btn btn-dark btn-sm" style="width:auto;">Tutup</button>
+      </div>
+
+      <div style="margin-bottom:10px;">
+        <div style="font-size:11.5px; font-weight:800; color:var(--gold); text-transform:uppercase; margin-bottom:6px;">Tampilkan Kolom</div>
+        <div style="display:flex; flex-wrap:wrap; gap:10px; font-size:12.5px;">
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="chk-lemb-col-kepala" checked style="width:15px; height:15px; accent-color:var(--gold);"> Kepala Lembaga</label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="chk-lemb-col-hp" checked style="width:15px; height:15px; accent-color:var(--gold);"> HP/WA</label>
+          <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="chk-lemb-col-peserta" checked style="width:15px; height:15px; accent-color:var(--gold);"> Peserta [L/TL/X]</label>
+        </div>
       </div>
 
       <div style="margin-bottom:10px;">
