@@ -1,17 +1,17 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v46';
+const CACHE_NAME = 'eebtaq-penguji-v47';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './logo.png',
   './logo-light.png',
   './manifest.json',
-  './css/style.css',
-  './js/config.js',
-  './js/scanner.js',
-  './js/admin.js',
-  './js/pesan.js',
-  './js/app.js'
+  './css/style.css?v=47',
+  './js/config.js?v=47',
+  './js/scanner.js?v=47',
+  './js/admin.js?v=47',
+  './js/pesan.js?v=47',
+  './js/app.js?v=47'
 ];
 
 self.addEventListener('install', event => {
@@ -32,12 +32,11 @@ self.addEventListener('activate', event => {
 
 self.addEventListener('fetch', event => {
   const url = event.request.url || '';
-  // Jangan cache request ke Google Apps Script / API agar data selalu segar
   if (url.includes('script.google.com') || url.includes('script.googleusercontent.com') || event.request.method !== 'GET') {
     return;
   }
   event.respondWith(
-    fetch(event.request)
+    fetch(event.request, { cache: 'no-store' })
       .then(res => {
         if (res && res.status === 200 && res.type === 'basic') {
           const copy = res.clone();
