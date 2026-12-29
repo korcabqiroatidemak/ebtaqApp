@@ -1,33 +1,41 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v54';
-const STATIC_ASSETS = [
+const CACHE_NAME = 'eebtaq-penguji-v55';
+const CORE_ASSETS = [
   './',
   './index.html',
+  './manifest.json',
+  './css/style.css?v=55',
+  './js/config.js?v=55',
+  './js/scanner.js?v=55',
+  './js/admin.js?v=55',
+  './js/pesan.js?v=55',
+  './js/app.js?v=55'
+];
+const ICON_ASSETS = [
   './logo.png',
   './logo-light.png',
-  './manifest.json',
-  './css/style.css?v=54',
-  './js/config.js?v=54',
-  './js/scanner.js?v=54',
-  './js/admin.js?v=54',
-  './js/pesan.js?v=54',
-  './js/app.js?v=54'
+  './icons/icon-192.png',
+  './icons/icon-512.png',
+  './icons/icon-maskable-512.png',
+  './icons/apple-touch-icon.png',
+  './icons/favicon-32.png'
 ];
 
 self.addEventListener('install', event => {
-  event.waitUntil(
-    caches.open(CACHE_NAME)
-      .then(cache => cache.addAll(STATIC_ASSETS).catch(() => {}))
-      .then(() => self.skipWaiting())
-  );
+  event.waitUntil((async () => {
+    const cache = await caches.open(CACHE_NAME);
+    await Promise.allSettled(CORE_ASSETS.map(url => cache.add(url)));
+    await Promise.allSettled(ICON_ASSETS.map(url => cache.add(url)));
+    self.skipWaiting();
+  })());
 });
 
 self.addEventListener('activate', event => {
-  event.waitUntil(
-    caches.keys().then(keys =>
-      Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)))
-    ).then(() => self.clients.claim())
-  );
+  event.waitUntil((async () => {
+    const keys = await caches.keys();
+    await Promise.all(keys.filter(k => k !== CACHE_NAME).map(k => caches.delete(k)));
+    self.clients.claim();
+  })());
 });
 
 self.addEventListener('fetch', event => {
