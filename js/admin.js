@@ -2087,15 +2087,74 @@
     let okCount = 0;
     const failed = [];
 
-    if (btn) btn.disabled = true;
-    for (let i = 0; i < items.length; i++) {
-      if (btn) btn.textContent = 'Menyimpan ' + (i + 1) + '/' + total + '...';
-      try {
-        await sendOneSuntikGrade(suntikState.mapel, items[i]);
-        okCount++;
-      } catch (err) {
-        failed.push(items[i]);
+    if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan ' + total + ' nilai...'; }
+    const penilaiNow = (state.session && state.session.user) || 'ADMIN';
+    const nowIso = new Date().toISOString();
+    const batchItems = items.map(item => ({
+      id: item.id,
+      nama: item.nama,
+      scores: {},
+      total: Number(item.nilaiKonversi),
+      status: 'FREE',
+      isDirect: true,
+      penilai: penilaiNow,
+      updatedAt: nowIso
+    }));
+
+    // Simpan ke memori lokal dulu agar tidak hilang jika koneksi putus
+    batchItems.forEach(bi => {
+      setGradeLocal(mapelAktif, bi.id, Object.assign({ action: 'saveGrade', subject: mapelAktif }, bi));
+    });
+
+    let batchDone = false;
+    let shouldFallback = false;
+    try {
+      const res = await fetch(state.apiUrl, {
+        method: 'POST',
+        headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+        body: JSON.stringify({
+          action: 'batchSaveGrade',
+          subject: mapelAktif,
+          items: batchItems
+        })
+      });
+      const data = await res.json();
+      if (data && (data.ok || data.success)) {
+        okCount = data.savedCount || items.length;
+        batchDone = true;
+      } else {
+        const errMsg = String((data && data.error) || '').toLowerCase();
+        if (errMsg.includes('tidak dikenal') || errMsg.includes('unknown') || errMsg.includes('action')) {
+          shouldFallback = true;
+        }
       }
+    } catch (err) {
+      // Koneksi terputus / offline: masukkan seluruh item ke pendingQueue agar otomatis terkirim saat online
+      batchItems.forEach(bi => {
+        if (typeof enqueueOffline === 'function') {
+          enqueueOffline(Object.assign({ action: 'saveGrade', subject: mapelAktif }, bi));
+        }
+      });
+      suntikState.queue = [];
+      renderSuntikQueue();
+      if (btn) { btn.textContent = '⚡ Suntik Semua Massal'; btn.disabled = true; }
+      toast('Offline! ' + items.length + ' nilai tersimpan lokal & akan otomatis dikirim saat online.');
+      showSuntikDoneModal(items.length, 0, mapelAktif);
+      return;
+    }
+
+    if (!batchDone && shouldFallback) {
+      for (let i = 0; i < items.length; i++) {
+        if (btn) btn.textContent = 'Menyimpan ' + (i + 1) + '/' + total + '...';
+        try {
+          await sendOneSuntikGrade(mapelAktif, items[i]);
+          okCount++;
+        } catch (err) {
+          failed.push(items[i]);
+        }
+      }
+    } else if (!batchDone) {
+      items.forEach(it => failed.push(it));
     }
 
     suntikState.queue = failed;

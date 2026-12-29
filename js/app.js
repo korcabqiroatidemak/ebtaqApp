@@ -1405,6 +1405,15 @@
     });
     
     $('btn-flush-queue').addEventListener('click', flushQueue);
+    window.addEventListener('online', () => {
+      if (state.pendingQueue && state.pendingQueue.length > 0 && state.apiUrl) {
+        toast('Sinyal kembali! Mengirim ' + state.pendingQueue.length + ' nilai tersimpan...');
+        flushQueue();
+      }
+    });
+    if (navigator.onLine && state.pendingQueue && state.pendingQueue.length > 0 && state.apiUrl) {
+      setTimeout(() => flushQueue(), 1500);
+    }
 
     $('hasil-search').addEventListener('input', renderHasilList);
     $('hasil-subject-filter').addEventListener('change', renderHasilList);
