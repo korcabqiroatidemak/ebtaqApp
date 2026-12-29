@@ -12,7 +12,7 @@
   <link rel="manifest" href="manifest.json">
   <link rel="icon" type="image/png" href="logo.png">
   <link rel="apple-touch-icon" href="logo.png">
-  <link rel="stylesheet" href="css/style.css?v=51">
+  <link rel="stylesheet" href="css/style.css?v=52">
 </head>
 <body>
 
@@ -634,7 +634,7 @@
         <div id="suntik-form-wrap" class="hidden">
           <div class="row-between" style="margin-bottom:10px; gap:8px; flex-wrap:wrap;">
             <button type="button" id="btn-suntik-back" class="btn btn-dark btn-sm">← Pilih Mapel Lain</button>
-            <span id="suntik-badge-mapel" class="badge badge-gold" style="font-size:12px;">-</span>
+            <span id="suntik-badge-mapel" class="badge badge-gold" style="font-size:18px; font-weight:900; padding:7px 16px; border:2px solid var(--gold); letter-spacing:0.3px;">-</span>
           </div>
 
           <div style="display:flex; gap:6px; border-bottom:1px solid var(--border); margin-bottom:12px;">
@@ -1020,11 +1020,11 @@
 
 </div>
 
-  <script src="js/config.js?v=51"></script>
-  <script src="js/scanner.js?v=51"></script>
-  <script src="js/admin.js?v=51"></script>
-  <script src="js/pesan.js?v=51"></script>
-  <script src="js/app.js?v=51"></script>
+  <script src="js/config.js?v=52"></script>
+  <script src="js/scanner.js?v=52"></script>
+  <script src="js/admin.js?v=52"></script>
+  <script src="js/pesan.js?v=52"></script>
+  <script src="js/app.js?v=52"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
   <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->
@@ -1246,6 +1246,18 @@
 
       <div style="display:flex; gap:8px; margin-top:12px;">
         <button type="button" id="btn-apply-lemb-filter" class="btn btn-gold" style="flex:1;">Terapkan</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL KONFIRMASI SELESAI SUNTIK MASSAL -->
+  <div id="modal-suntik-done" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:400px; text-align:center;">
+      <div class="modal-title" style="margin-bottom:6px;">Suntik Nilai Selesai</div>
+      <div id="suntik-done-msg" style="font-size:13px; color:var(--muted); margin-bottom:16px; line-height:1.5;">-</div>
+      <div style="display:flex; gap:8px;">
+        <button type="button" id="btn-suntik-done-continue" class="btn btn-gold" style="flex:1;">Lanjut</button>
+        <button type="button" id="btn-suntik-done-finish" class="btn btn-dark" style="flex:1;">Selesai (Pilih Mapel)</button>
       </div>
     </div>
   </div>

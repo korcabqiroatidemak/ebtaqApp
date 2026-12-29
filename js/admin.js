@@ -1103,8 +1103,8 @@
 </head>
 <body>
   <div class="head">
-    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
-    <div class="sub">${esc(korcamLabel)}</div>
+    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
+    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
   </div>
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
@@ -1828,6 +1828,11 @@
       });
     }
 
+    if (!suntikState.keepSession && suntikState.queue.length === 0) {
+      suntikState.mapel = '';
+    }
+    suntikState.keepSession = false;
+
     if (suntikState.mapel) {
       dash.classList.add('hidden');
       wrap.classList.remove('hidden');
@@ -1957,7 +1962,10 @@
       return;
     }
 
-    tbody.innerHTML = suntikState.queue.map((item, idx) => `
+    const qLen = suntikState.queue.length;
+    tbody.innerHTML = suntikState.queue.slice().reverse().map((item, revIdx) => {
+      const realIdx = qLen - 1 - revIdx;
+      return `
       <tr>
         <td style="text-align:center; color:var(--muted); font-variant-numeric:tabular-nums;">${esc(item.noUrut || '–')}</td>
         <td style="font-size:11.5px; color:var(--gold); font-weight:700;">${esc(item.id)}</td>
@@ -1965,10 +1973,10 @@
         <td style="text-align:center;">${esc(item.nilaiMentah)}</td>
         <td style="text-align:center; color:#4ade80; font-weight:800;">${Number(item.nilaiKonversi).toFixed(2)}</td>
         <td style="text-align:center;">
-          <button type="button" class="btn btn-danger btn-sm" style="width:auto; padding:4px 8px;" data-suntik-del="${idx}">✕</button>
+          <button type="button" class="btn btn-danger btn-sm" style="width:auto; padding:4px 8px;" data-suntik-del="${realIdx}">✕</button>
         </td>
-      </tr>
-    `).join('');
+      </tr>`;
+    }).join('');
 
     tbody.querySelectorAll('[data-suntik-del]').forEach(b => {
       b.onclick = () => {
@@ -2015,6 +2023,9 @@
       toast('Nilai tidak valid.');
       return;
     }
+    if (!confirm('PERINGATAN!\nSimpan nilai ' + konv.toFixed(2) + ' untuk ' + suntikState.selected.nama + ' ke mata uji:\n\n>>> ' + String(suntikState.mapel || '').toUpperCase() + ' <<<\n\nKolom TOTAL & STATUS (FREE) akan tertimpa jika sudah ada nilai. Lanjutkan?')) {
+      return;
+    }
     const btn = $('btn-suntik-single');
     if (btn) { btn.disabled = true; btn.textContent = 'Menyimpan...'; }
     try {
@@ -2033,8 +2044,43 @@
     }
   }
 
+  function showSuntikDoneModal(okCount, failCount, mapel) {
+    const modal = $('modal-suntik-done');
+    const msgEl = $('suntik-done-msg');
+    if (!modal) {
+      $('suntik-input-id')?.focus();
+      return;
+    }
+    if (msgEl) {
+      msgEl.innerHTML = failCount === 0
+        ? `<b>${okCount} nilai</b> berhasil disuntikkan ke mata uji <b style="color:var(--gold);">${esc(mapel)}</b>.<br>Lanjutkan input di mapel yang sama atau selesai &amp; pilih mapel lain?`
+        : `<b>${okCount} nilai</b> tersimpan ke <b style="color:var(--gold);">${esc(mapel)}</b>, <b style="color:#f87171;">${failCount} gagal</b> (masih di antrean).<br>Lanjutkan di mapel ini atau kembali ke menu pilih mapel?`;
+    }
+    const btnCont = $('btn-suntik-done-continue');
+    const btnFin = $('btn-suntik-done-finish');
+    if (btnCont) btnCont.textContent = 'Lanjut (' + mapel + ')';
+    modal.classList.remove('hidden');
+
+    if (btnCont) btnCont.onclick = () => {
+      modal.classList.add('hidden');
+      suntikState.keepSession = true;
+      $('suntik-input-id')?.focus();
+    };
+    if (btnFin) btnFin.onclick = () => {
+      modal.classList.add('hidden');
+      suntikState.keepSession = false;
+      suntikState.mapel = '';
+      renderAdminSuntik();
+    };
+  }
+
   async function submitSuntikBoost() {
     if (!suntikState.queue.length) return;
+    const mapelAktif = suntikState.mapel;
+    const totalPreview = suntikState.queue.length;
+    if (!confirm('PERINGATAN!\nAnda akan menyuntikkan ' + totalPreview + ' nilai ke mata uji:\n\n>>> ' + String(mapelAktif || '').toUpperCase() + ' <<<\n\nKolom TOTAL & STATUS (FREE) peserta yang sudah ada akan TERTIMPA.\nPastikan mata uji sudah benar. Lanjutkan?')) {
+      return;
+    }
     const btn = $('btn-suntik-boost');
     const items = suntikState.queue.slice();
     const total = items.length;
@@ -2057,11 +2103,11 @@
     if (btn) { btn.textContent = '⚡ Suntik Semua Massal'; btn.disabled = failed.length === 0; }
 
     if (failed.length === 0) {
-      toast('Boost berhasil: ' + okCount + ' nilai ' + suntikState.mapel + ' tersimpan (FREE).');
+      toast('Boost berhasil: ' + okCount + ' nilai ' + mapelAktif + ' tersimpan (FREE).');
     } else {
       toast(okCount + ' tersimpan, ' + failed.length + ' gagal (masih di antrean).');
     }
-    $('suntik-input-id')?.focus();
+    showSuntikDoneModal(okCount, failed.length, mapelAktif);
   }
 
   function bindSuntikEvents() {
