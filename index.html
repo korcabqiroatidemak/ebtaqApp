@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=55">
+  <link rel="stylesheet" href="css/style.css?v=56">
 </head>
 <body>
 
@@ -246,7 +246,7 @@
             <div class="circle-menu-icon">
               <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><path d="M12 20h9"/><path d="M16.5 3.5a2.12 2.12 0 1 1 3 3L7 19l-4 1 1-4Z"/></svg>
             </div>
-            <span class="circle-menu-label">Data Peserta</span>
+            <span class="circle-menu-label">Antrean Uji</span>
           </button>
 
           <button type="button" class="circle-menu-btn" data-nav="hasil">
@@ -366,10 +366,9 @@
             <option value="">Semua Shift</option>
           </select>
           <select id="tes-filter-status" class="select">
-            <option value="all">Semua Status</option>
+            <option value="all">Belum &amp; Sedang</option>
             <option value="ungraded">Belum Diuji</option>
             <option value="ongoing">Sedang Diuji</option>
-            <option value="graded">Sudah Diuji</option>
           </select>
         </div>
 
@@ -1026,11 +1025,11 @@
 
 </div>
 
-  <script src="js/config.js?v=55"></script>
-  <script src="js/scanner.js?v=55"></script>
-  <script src="js/admin.js?v=55"></script>
-  <script src="js/pesan.js?v=55"></script>
-  <script src="js/app.js?v=55"></script>
+  <script src="js/config.js?v=56"></script>
+  <script src="js/scanner.js?v=56"></script>
+  <script src="js/admin.js?v=56"></script>
+  <script src="js/pesan.js?v=56"></script>
+  <script src="js/app.js?v=56"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
   <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->
@@ -1149,10 +1148,13 @@
 
   <!-- MODAL ADMIN: EDIT IDENTITAS PESERTA (BIO) -->
   <div id="modal-edit-peserta" class="modal-backdrop hidden">
-    <div class="modal" style="max-width:460px;">
+    <div class="modal" style="max-width:500px; max-height:88vh; overflow-y:auto;">
       <div class="modal-title">Edit Identitas Peserta</div>
       <div id="edit-pes-id-label" style="font-size:12px; color:var(--gold); font-weight:700; margin-bottom:12px;"></div>
-      <div class="field"><label for="edit-pes-nama">Nama Lengkap</label><input id="edit-pes-nama" class="input" type="text"></div>
+      <div class="filter-row">
+        <div class="field" style="max-width:110px;"><label for="edit-pes-nourut">No. Urut</label><input id="edit-pes-nourut" class="input" type="text" placeholder="001"></div>
+        <div class="field" style="flex:1;"><label for="edit-pes-nama">Nama Lengkap</label><input id="edit-pes-nama" class="input" type="text"></div>
+      </div>
       <div class="filter-row">
         <div class="field">
           <label for="edit-pes-lp">L / P</label>
@@ -1162,6 +1164,14 @@
           </select>
         </div>
         <div class="field"><label for="edit-pes-lembaga">Asal Lembaga</label><input id="edit-pes-lembaga" class="input" type="text"></div>
+      </div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-pes-tmplahir">Tempat Lahir</label><input id="edit-pes-tmplahir" class="input" type="text" placeholder="Demak"></div>
+        <div class="field"><label for="edit-pes-tgllahir">Tanggal Lahir</label><input id="edit-pes-tgllahir" class="input" type="text" placeholder="dd/mm/yyyy"></div>
+      </div>
+      <div class="filter-row">
+        <div class="field"><label for="edit-pes-bin">Nama Ayah (Bin)</label><input id="edit-pes-bin" class="input" type="text"></div>
+        <div class="field"><label for="edit-pes-binti">Nama Ibu (Binti)</label><input id="edit-pes-binti" class="input" type="text"></div>
       </div>
       <div class="filter-row">
         <div class="field"><label for="edit-pes-gel">Gelombang</label><input id="edit-pes-gel" class="input" type="text" placeholder="Gelombang 1"></div>

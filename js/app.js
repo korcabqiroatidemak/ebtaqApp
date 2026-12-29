@@ -182,7 +182,7 @@
     const titleMap = {
       home: 'EBTAQ ' + roleLabel,
       scan: 'Scan QR • ' + roleLabel,
-      tes: 'Daftar Peserta',
+      tes: 'Antrean Uji',
       grade: 'Input Nilai',
       hasil: 'Hasil Ujian',
       rekap: 'Hasil Ujian / Monitoring',
@@ -480,8 +480,8 @@
       const g = getGrade(subj, p.id);
       const done = g && g.status === 'FREE';
       const ongoing = g && g.status !== 'FREE';
+      if (done) return false;
       const matchSt = st === 'all'
-        || (st === 'graded' && done)
         || (st === 'ongoing' && ongoing)
         || (st === 'ungraded' && !g);
       return matchQ && matchGel && matchSt;
@@ -537,6 +537,14 @@
   function openGrading(studentId, fromScan = false) {
     const student = state.participants.find(p => p.id === studentId);
     if (!student) return;
+    const prev = state.currentView;
+    if (prev === 'tes' || prev === 'hasil' || prev === 'rekap' || prev === 'admin-sedang-ujian') {
+      state.gradeReturnView = prev;
+    } else if (state.session && state.session.level === 'ADMIN') {
+      state.gradeReturnView = 'rekap';
+    } else {
+      state.gradeReturnView = fromScan ? 'hasil' : 'tes';
+    }
     state.activeStudentId = studentId;
     const isAdminNow = state.session && state.session.level === 'ADMIN';
     const mySubjNow = currentSubjectForRole();
@@ -761,7 +769,7 @@
     }
 
     if (!silent) {
-      showView(state.session && state.session.level === 'ADMIN' ? 'rekap' : 'hasil');
+      showView(state.gradeReturnView || (state.session && state.session.level === 'ADMIN' ? 'rekap' : 'hasil'));
     }
   }
 
@@ -873,7 +881,7 @@
     const visibleIds = new Set(getParticipantsForCurrentUser().map(p => p.id));
 
     const entries = Object.values(state.grades[subj] || {})
-      .filter(r => isAdmin || visibleIds.has(r.id))
+      .filter(r => (r.status === 'FREE') && (isAdmin || visibleIds.has(r.id)))
       .map(r => Object.assign({}, r, {
         displayNama: r.nama || nameMap[r.id] || r.id,
         displayNoUrut: noUrutMap[r.id] || ''
@@ -1370,7 +1378,7 @@
     const tsf = $('tes-filter-shift'); if (tsf) tsf.addEventListener('change', renderTesList);
     $('tes-filter-status').addEventListener('change', renderTesList);
 
-    $('btn-back-from-grade').addEventListener('click', () => showView(state.session && state.session.level === 'ADMIN' ? 'rekap' : 'tes'));
+    $('btn-back-from-grade').addEventListener('click', () => showView(state.gradeReturnView || (state.session && state.session.level === 'ADMIN' ? 'rekap' : 'tes')));
     $('grade-subject-select').addEventListener('change', e => {
       state.activeSubject = e.target.value;
       renderGradingForm();

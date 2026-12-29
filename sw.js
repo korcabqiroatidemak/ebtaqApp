@@ -1,15 +1,15 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v55';
+const CACHE_NAME = 'eebtaq-penguji-v56';
 const CORE_ASSETS = [
   './',
   './index.html',
   './manifest.json',
-  './css/style.css?v=55',
-  './js/config.js?v=55',
-  './js/scanner.js?v=55',
-  './js/admin.js?v=55',
-  './js/pesan.js?v=55',
-  './js/app.js?v=55'
+  './css/style.css?v=56',
+  './js/config.js?v=56',
+  './js/scanner.js?v=56',
+  './js/admin.js?v=56',
+  './js/pesan.js?v=56',
+  './js/app.js?v=56'
 ];
 const ICON_ASSETS = [
   './logo.png',

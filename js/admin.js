@@ -1489,9 +1489,14 @@
     if (!p) return;
     state.editingParticipantId = pid;
     $('edit-pes-id-label').textContent = 'ID Peserta (terkunci): ' + p.id;
+    if ($('edit-pes-nourut')) $('edit-pes-nourut').value = p.noUrut || '';
     $('edit-pes-nama').value = p.nama || '';
     $('edit-pes-lp').value = p.lp === 'Perempuan' ? 'Perempuan' : 'Laki-laki';
     $('edit-pes-lembaga').value = p.lembaga || '';
+    if ($('edit-pes-tmplahir')) $('edit-pes-tmplahir').value = p.tempatLahir || '';
+    if ($('edit-pes-tgllahir')) $('edit-pes-tgllahir').value = p.tanggalLahir || '';
+    if ($('edit-pes-bin')) $('edit-pes-bin').value = p.bin || '';
+    if ($('edit-pes-binti')) $('edit-pes-binti').value = p.binti || '';
     $('edit-pes-gel').value = p.gelombang || '';
     $('edit-pes-shift').value = p.shift || '';
     $('edit-pes-ba').value = p.beritaAcara || '';
@@ -1508,9 +1513,14 @@
     const payload = {
       action: 'savePeserta',
       id: pid,
+      noUrut: $('edit-pes-nourut') ? $('edit-pes-nourut').value.trim() : undefined,
       nama: $('edit-pes-nama').value.trim(),
       lp: $('edit-pes-lp').value,
       lembaga: $('edit-pes-lembaga').value.trim(),
+      tempatLahir: $('edit-pes-tmplahir') ? $('edit-pes-tmplahir').value.trim() : undefined,
+      tanggalLahir: $('edit-pes-tgllahir') ? $('edit-pes-tgllahir').value.trim() : undefined,
+      bin: $('edit-pes-bin') ? $('edit-pes-bin').value.trim() : undefined,
+      binti: $('edit-pes-binti') ? $('edit-pes-binti').value.trim() : undefined,
       gelombang: $('edit-pes-gel').value.trim(),
       shift: $('edit-pes-shift').value.trim(),
       beritaAcara: $('edit-pes-ba').value.trim()
