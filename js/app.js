@@ -479,7 +479,11 @@
       const matchGel = !shiftFilter || p.shift === shiftFilter;
       const g = getGrade(subj, p.id);
       const done = g && g.status === 'FREE';
-      const matchSt = st === 'all' || (st === 'graded' ? done : !done);
+      const ongoing = g && g.status !== 'FREE';
+      const matchSt = st === 'all'
+        || (st === 'graded' && done)
+        || (st === 'ongoing' && ongoing)
+        || (st === 'ungraded' && !g);
       return matchQ && matchGel && matchSt;
     });
 
@@ -879,7 +883,8 @@
         return r.displayNoUrut.toLowerCase().includes(q) ||
           String(r.displayNama).toLowerCase().includes(q) ||
           String(r.id).toLowerCase().includes(q);
-      });
+      })
+      .reverse();
 
     const wrap = $('hasil-list');
     if (entries.length === 0) {

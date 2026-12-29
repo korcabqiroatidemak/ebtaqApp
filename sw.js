@@ -1,17 +1,17 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v52';
+const CACHE_NAME = 'eebtaq-penguji-v53';
 const STATIC_ASSETS = [
   './',
   './index.html',
   './logo.png',
   './logo-light.png',
   './manifest.json',
-  './css/style.css?v=52',
-  './js/config.js?v=52',
-  './js/scanner.js?v=52',
-  './js/admin.js?v=52',
-  './js/pesan.js?v=52',
-  './js/app.js?v=52'
+  './css/style.css?v=53',
+  './js/config.js?v=53',
+  './js/scanner.js?v=53',
+  './js/admin.js?v=53',
+  './js/pesan.js?v=53',
+  './js/app.js?v=53'
 ];
 
 self.addEventListener('install', event => {
