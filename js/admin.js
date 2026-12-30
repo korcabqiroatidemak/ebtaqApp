@@ -844,6 +844,7 @@
   const lembagaFilterState = {
     korcams: new Set(),
     hiddenIds: new Set(),
+    hideZero: false,
     cols: {
       kepala: true,
       hp: true,
@@ -913,11 +914,13 @@
   function getFilteredLembagaRows() {
     const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
     const q = ($('admin-lembaga-search')?.value || '').trim().toLowerCase();
+    const statsMap = lembagaFilterState.hideZero ? buildLembagaPesertaStatsMap() : null;
     return listAll.filter(l => {
       const k = String(l.korcam || '').trim();
       const id = String(l.tpqId || l.namaTpq || '');
       if (lembagaFilterState.korcams.size && !lembagaFilterState.korcams.has(k)) return false;
       if (lembagaFilterState.hiddenIds.has(id)) return false;
+      if (statsMap && getLembagaPesertaStats(statsMap, l).total === 0) return false;
       if (!q) return true;
       return k.toLowerCase().includes(q)
         || String(l.namaTpq || '').toLowerCase().includes(q)
@@ -935,7 +938,7 @@
   function updateLembagaFilterBadge() {
     const badge = $('lembaga-filter-badge');
     if (!badge) return;
-    const total = lembagaFilterState.korcams.size + lembagaFilterState.hiddenIds.size;
+    const total = lembagaFilterState.korcams.size + lembagaFilterState.hiddenIds.size + (lembagaFilterState.hideZero ? 1 : 0);
     badge.textContent = String(total);
     badge.classList.toggle('hidden', total === 0);
   }
@@ -953,6 +956,8 @@
   function openLembagaFilterModal() {
     const modal = $('modal-filter-lembaga');
     if (!modal) return;
+    const chkZeroInit = $('chk-lemb-hide-zero');
+    if (chkZeroInit) chkZeroInit.checked = !!lembagaFilterState.hideZero;
     renderLembagaFilterModalContents();
     modal.classList.remove('hidden');
 
@@ -971,9 +976,17 @@
         renderLembagaFilterModalItems();
         renderAdminLembaga();
       });
+      $('chk-lemb-hide-zero')?.addEventListener('change', e => {
+        lembagaFilterState.hideZero = !!e.target.checked;
+        renderLembagaFilterModalItems();
+        renderAdminLembaga();
+      });
       $('btn-lemb-reset-filter')?.addEventListener('click', () => {
         lembagaFilterState.korcams.clear();
         lembagaFilterState.hiddenIds.clear();
+        lembagaFilterState.hideZero = false;
+        const cz = $('chk-lemb-hide-zero');
+        if (cz) cz.checked = false;
         renderLembagaFilterModalContents();
         renderAdminLembaga();
       });
@@ -1016,9 +1029,11 @@
     if (!wrap) return;
     const listAll = Array.isArray(state.lembagaList) ? state.lembagaList : [];
     const q = ($('lemb-filter-search')?.value || '').trim().toLowerCase();
+    const statsMap = buildLembagaPesertaStatsMap();
     const candidates = listAll.filter(l => {
       const k = String(l.korcam || '').trim();
       if (lembagaFilterState.korcams.size && !lembagaFilterState.korcams.has(k)) return false;
+      if (lembagaFilterState.hideZero && getLembagaPesertaStats(statsMap, l).total === 0) return false;
       if (!q) return true;
       return k.toLowerCase().includes(q) || String(l.namaTpq || '').toLowerCase().includes(q) || String(l.kepala || '').toLowerCase().includes(q);
     });
@@ -1029,11 +1044,12 @@
     wrap.innerHTML = candidates.map(l => {
       const id = String(l.tpqId || l.namaTpq || '');
       const visible = !lembagaFilterState.hiddenIds.has(id);
+      const jml = getLembagaPesertaStats(statsMap, l).total;
       return `<label style="display:flex; align-items:center; gap:9px; padding:7px 8px; border-radius:8px; cursor:pointer; font-size:12.5px;">
         <input type="checkbox" data-lf-id="${esc(id)}" ${visible ? 'checked' : ''} style="width:16px; height:16px; accent-color:var(--gold); flex-shrink:0;">
         <span style="flex:1; min-width:0;">
           <b style="display:block;">${esc(l.namaTpq || id)}</b>
-          <span style="font-size:11px; color:var(--muted);">${esc(l.korcam || '-')}${l.kepala ? ' • ' + esc(l.kepala) : ''}</span>
+          <span style="font-size:11px; color:var(--muted);">${esc(l.korcam || '-')}${l.kepala ? ' • ' + esc(l.kepala) : ''} • <span style="color:${jml > 0 ? 'var(--gold)' : '#f87171'}; font-weight:700;">${jml} peserta</span></span>
         </span>
       </label>`;
     }).join('');
@@ -1056,9 +1072,6 @@
     const korcamLabel = lembagaFilterState.korcams.size
       ? 'Korcam: ' + Array.from(lembagaFilterState.korcams).join(', ')
       : 'Semua Korcam';
-    const hiddenNote = lembagaFilterState.hiddenIds.size
-      ? ' • ' + lembagaFilterState.hiddenIds.size + ' lembaga disembunyikan'
-      : '';
     const dateStr = new Date().toLocaleDateString('id-ID', { day: '2-digit', month: 'long', year: 'numeric' });
 
     const cols = lembagaFilterState.cols;
@@ -1107,8 +1120,8 @@
 </head>
 <body>
   <div class="head">
-    <h1>DATA LEMBAGA PESERTA E-EBTAQ</h1>
-    <div class="sub">${esc(korcamLabel)}${esc(hiddenNote)}</div>
+    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
+    <div class="sub">${esc(korcamLabel)}</div>
   </div>
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
