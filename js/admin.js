@@ -410,12 +410,14 @@
       Object.values(bag).forEach(g => {
         if (!g || !g.id || g.status === 'FREE') return;
         const pid = String(g.id);
-        const p = pMap.get(pid) || { id: pid, nama: g.nama || pid, lembaga: '', noUrut: '' };
+        const p = pMap.get(pid) || { id: pid, nama: g.nama || pid, lembaga: '', noUrut: '', gelombang: '', shift: '' };
         rows.push({
           id: pid,
           noUrut: p.noUrut || '',
           nama: p.nama || g.nama || pid,
           lembaga: p.lembaga || '',
+          gelombang: p.gelombang || '',
+          shift: p.shift || '',
           subject: subj,
           status: g.status || '',
           total: Number(g.total) || 0,
@@ -483,6 +485,8 @@
         || String(r.nama || '').toLowerCase().includes(q)
         || String(r.id || '').toLowerCase().includes(q)
         || String(r.lembaga || '').toLowerCase().includes(q)
+        || String(r.gelombang || '').toLowerCase().includes(q)
+        || String(r.shift || '').toLowerCase().includes(q)
         || String(r.subject || '').toLowerCase().includes(q);
     });
 
@@ -497,7 +501,7 @@
       <td style="text-align:center; font-weight:700; color:var(--gold); white-space:nowrap;">${esc(r.noUrut || '–')}</td>
       <td>
         <div style="font-weight:700;">${esc(r.nama)}</div>
-        <div style="font-size:11.5px; color:var(--muted);">${esc(r.id)}${r.lembaga ? ' • ' + esc(r.lembaga) : ''}</div>
+        <div style="font-size:11.5px; color:var(--muted);">${esc([r.gelombang, r.shift].filter(Boolean).join(' • ') || r.id)}</div>
       </td>
       <td><span class="badge badge-gold" style="white-space:nowrap;">${esc(r.subject)}</span></td>
       <td style="text-align:center; font-weight:800; color:${r.total > 0 ? 'var(--text)' : 'var(--muted)'}; white-space:nowrap;">${r.total.toFixed(2)}</td>
