@@ -1,5 +1,5 @@
 /* E-EBTAQ Penguji - Service Worker */
-const CACHE_NAME = 'eebtaq-penguji-v60';
+const CACHE_NAME = 'eebtaq-penguji-v61';
 const CORE_ASSETS = [
   './',
   './index.html',
