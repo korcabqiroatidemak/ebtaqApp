@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=64">
+  <link rel="stylesheet" href="css/style.css?v=65">
 </head>
 <body>
 
@@ -141,6 +141,10 @@
             Sedang Ujian
             <span id="drawer-sedang-badge" class="msg-badge inline hidden">0</span>
           </button>
+          <button type="button" class="drawer-item" data-nav="admin-peringkat">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M10 14.66V17c0 .55-.47.98-.97 1.21C7.85 18.75 7 20.24 7 22"/><path d="M14 14.66V17c0 .55.47.98.97 1.21C16.15 18.75 17 20.24 17 22"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg>
+            Peringkat &amp; Ulasan
+          </button>
           <button type="button" class="drawer-item" data-nav="pesan" style="display:flex; align-items:center;">
             <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
             Pesan &amp; Broadcast
@@ -201,6 +205,11 @@
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><circle cx="12" cy="12" r="9"/><polyline points="12 7 12 12 15 14"/></svg></div>
             <div class="admin-menu-title">Sedang Ujian</div>
             <div class="admin-menu-desc">Pantau peserta yang belum diselesaikan penguji &amp; tuntaskan 1 klik.</div>
+          </button>
+          <button type="button" class="admin-menu-card" data-nav="admin-peringkat">
+            <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M6 9H4.5a2.5 2.5 0 0 1 0-5H6"/><path d="M18 9h1.5a2.5 2.5 0 0 0 0-5H18"/><path d="M4 22h16"/><path d="M18 2H6v7a6 6 0 0 0 12 0V2Z"/></svg></div>
+            <div class="admin-menu-title">Peringkat &amp; Ulasan</div>
+            <div class="admin-menu-desc">Ranking juara peserta, Korcam, lembaga, &amp; lembaga terbaik (tie-breaker resmi).</div>
           </button>
           <button type="button" class="admin-menu-card" data-nav="admin-suntik">
             <div class="admin-menu-icon"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"/></svg></div>
@@ -751,6 +760,75 @@
         </div>
       </section>
 
+      <!-- VIEW: ADMIN - PERINGKAT & ULASAN -->
+      <section id="view-admin-peringkat" class="hidden">
+        <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
+          <div>
+            <h2 style="font-size:18px; font-weight:800;">Peringkat &amp; Ulasan</h2>
+            <div style="font-size:12px; color:var(--muted); margin-top:2px;">Urutan seri resmi: Total → FSH → TRL → GRB → TJW → SSP → DDH → SLT → WDL</div>
+          </div>
+          <div style="display:flex; gap:6px; flex-wrap:wrap;">
+            <button type="button" id="btn-pr-wa" class="btn btn-sm" style="width:auto; background:#16a34a; color:#fff; border:none;">Laporan WA</button>
+            <button type="button" id="btn-pr-print" class="btn btn-gold btn-sm" style="width:auto;">🖨 Cetak F4</button>
+          </div>
+        </div>
+
+        <div id="pr-summary-bar" style="display:grid; grid-template-columns:repeat(auto-fit, minmax(98px, 1fr)); gap:8px; margin-bottom:12px;"></div>
+
+        <div class="card" style="margin-bottom:12px;">
+          <div style="display:flex; flex-wrap:wrap; gap:6px; margin-bottom:12px;">
+            <button type="button" class="btn btn-sm btn-gold" data-pr-tab="all" style="width:auto;">Semua Peserta</button>
+            <button type="button" class="btn btn-sm btn-dark" data-pr-tab="korcam" style="width:auto;">Per Korcam</button>
+            <button type="button" class="btn btn-sm btn-dark" data-pr-tab="lembaga" style="width:auto;">Per Lembaga</button>
+            <button type="button" class="btn btn-sm btn-dark" data-pr-tab="best-lembaga" style="width:auto;">Lembaga Terbaik</button>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(140px, 1fr)); gap:8px; margin-bottom:10px;">
+            <div class="field" style="margin:0;">
+              <label for="pr-filter-wave">Gelombang</label>
+              <select id="pr-filter-wave" class="select"><option value="ALL">Semua Gelombang</option></select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="pr-filter-status">Cakupan Nilai</label>
+              <select id="pr-filter-status" class="select">
+                <option value="L">Hanya Lulus (L)</option>
+                <option value="NON_X">Semua Ber-nilai (Non-X)</option>
+              </select>
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="pr-filter-topn">Tampilkan</label>
+              <select id="pr-filter-topn" class="select">
+                <option value="3" selected>Top 3</option>
+                <option value="5">Top 5</option>
+                <option value="10">Top 10</option>
+                <option value="0">Semua</option>
+              </select>
+            </div>
+            <div id="pr-wrap-korcam" class="field hidden" style="margin:0;">
+              <label for="pr-filter-korcam">Pilih Korcam</label>
+              <select id="pr-filter-korcam" class="select"><option value="ALL">Semua Korcam</option></select>
+            </div>
+            <div id="pr-wrap-lembaga" class="field hidden" style="margin:0;">
+              <label for="pr-filter-lembaga">Pilih Lembaga</label>
+              <select id="pr-filter-lembaga" class="select"><option value="ALL">Semua Lembaga</option></select>
+            </div>
+            <div id="pr-wrap-min" class="field hidden" style="margin:0;">
+              <label for="pr-filter-min">Minimal Peserta</label>
+              <select id="pr-filter-min" class="select">
+                <option value="1">Semua</option>
+                <option value="3">≥ 3 peserta</option>
+                <option value="5">≥ 5 peserta</option>
+                <option value="10">≥ 10 peserta</option>
+              </select>
+            </div>
+          </div>
+
+          <input id="pr-search" class="input" type="search" placeholder="Cari nama peserta, lembaga, atau Korcam..." style="margin-bottom:12px;">
+
+          <div id="pr-content"></div>
+        </div>
+      </section>
+
       <!-- VIEW: ADMIN - DATA PESERTA (PLACEHOLDER) -->
       <section id="view-admin-peserta" class="hidden">
         <div class="row-between" style="margin-bottom:12px; flex-wrap:wrap; gap:8px;">
@@ -1028,11 +1106,12 @@
 
 </div>
 
-  <script src="js/config.js?v=64"></script>
-  <script src="js/scanner.js?v=64"></script>
-  <script src="js/admin.js?v=64"></script>
-  <script src="js/pesan.js?v=64"></script>
-  <script src="js/app.js?v=64"></script>
+  <script src="js/config.js?v=65"></script>
+  <script src="js/scanner.js?v=65"></script>
+  <script src="js/admin.js?v=65"></script>
+  <script src="js/peringkat.js?v=65"></script>
+  <script src="js/pesan.js?v=65"></script>
+  <script src="js/app.js?v=65"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
   <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->
@@ -1286,6 +1365,21 @@
       <div style="display:flex; gap:8px;">
         <button type="button" id="btn-suntik-done-continue" class="btn btn-gold" style="flex:1;">Lanjut</button>
         <button type="button" id="btn-suntik-done-finish" class="btn btn-dark" style="flex:1;">Selesai (Pilih Mapel)</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- MODAL LAPORAN WA PERINGKAT -->
+  <div id="modal-pr-wa" class="modal-backdrop hidden">
+    <div class="modal" style="max-width:460px;">
+      <div class="row-between" style="margin-bottom:10px;">
+        <div class="modal-title" style="margin:0;">Laporan Rekap &amp; Peringkat (WA)</div>
+        <button type="button" id="btn-close-pr-wa" class="btn btn-dark btn-sm" style="width:auto;">Tutup</button>
+      </div>
+      <textarea id="pr-wa-text" class="input" readonly style="width:100%; height:240px; font-family:monospace; font-size:12px; line-height:1.45; resize:vertical;"></textarea>
+      <div style="display:flex; gap:8px; margin-top:12px;">
+        <button type="button" id="btn-copy-pr-wa" class="btn btn-dark" style="flex:1;">Salin Teks</button>
+        <button type="button" id="btn-send-pr-wa" class="btn" style="flex:1; background:#16a34a; color:#fff; border:none;">Kirim ke WA</button>
       </div>
     </div>
   </div>

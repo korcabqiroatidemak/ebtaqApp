@@ -159,7 +159,7 @@
       }
     }
 
-    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-sedang-ujian', 'admin-suntik', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
+    ['home', 'scan', 'tes', 'grade', 'hasil', 'rekap', 'admin-sedang-ujian', 'admin-peringkat', 'admin-suntik', 'admin-lembaga', 'admin-peserta', 'admin-akun', 'admin-pengaturan', 'pesan'].forEach(v => {
       $('view-' + v).classList.toggle('hidden', v !== viewName);
     });
     if ((viewName === 'rekap' || viewName.startsWith('admin-')) && state.session && state.session.level !== 'ADMIN') {
@@ -169,7 +169,7 @@
       $('view-home').classList.remove('hidden');
     }
     const shell = document.querySelector('.app-shell');
-    if (shell) shell.classList.toggle('wide-mode', viewName === 'rekap' || viewName === 'grade');
+    if (shell) shell.classList.toggle('wide-mode', viewName === 'rekap' || viewName === 'grade' || viewName === 'admin-peringkat');
 
     document.querySelectorAll('.bottom-nav .nav-item').forEach(btn => {
       btn.classList.toggle('active', btn.dataset.nav === viewName);
@@ -187,6 +187,7 @@
       hasil: 'Hasil Ujian',
       rekap: 'Hasil Ujian / Monitoring',
       'admin-sedang-ujian': 'Sedang Ujian',
+      'admin-peringkat': 'Peringkat & Ulasan',
       'admin-suntik': 'Suntik Nilai Massal',
       'admin-lembaga': 'Data Lembaga',
       'admin-peserta': 'Data Peserta',
@@ -205,6 +206,7 @@
     if (viewName === 'rekap') { renderRekap(); if (typeof startMonitorPolling === 'function') startMonitorPolling(); }
     else if (typeof stopMonitorPolling === 'function') { stopMonitorPolling(); }
     if (viewName === 'admin-sedang-ujian' && typeof renderAdminSedangUjian === 'function') renderAdminSedangUjian();
+    if (viewName === 'admin-peringkat' && typeof renderAdminPeringkat === 'function') renderAdminPeringkat();
     if (viewName === 'admin-suntik' && typeof renderAdminSuntik === 'function') renderAdminSuntik();
     if (viewName === 'admin-lembaga') renderAdminLembaga();
     if (viewName === 'admin-peserta') renderAdminPeserta();
