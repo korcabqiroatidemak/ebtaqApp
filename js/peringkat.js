@@ -581,20 +581,20 @@
 
     const mkStudentPrintTable = (list, withLembaga) => `<table>
       <thead><tr>
-        <th style="width:42px;">Juara</th>
+        <th style="width:36px;">Juara</th>
         <th>Nama Peserta</th>
         ${withLembaga ? '<th>Lembaga</th>' : ''}
-        ${RANK_TIE_ORDER.map(s => `<th style="width:36px;">${SHORT_MAP[s]}</th>`).join('')}
-        <th style="width:46px;">Total</th>
-        <th style="width:44px;">Rata2</th>
+        ${RANK_TIE_ORDER.map(s => `<th style="width:28px;">${SHORT_MAP[s]}</th>`).join('')}
+        <th style="width:38px;">Total</th>
+        <th style="width:36px;">Rata2</th>
       </tr></thead>
       <tbody>${list.map(r => `<tr>
-        <td style="text-align:center; font-weight:700;">#${r.rank}${r.isTied ? '<br><small>Kembar</small>' : ''}</td>
-        <td style="white-space:nowrap;"><b>${esc(r.nama)}</b></td>
-        ${withLembaga ? `<td>${esc(r.lembagaLabel)}</td>` : ''}
-        ${RANK_TIE_ORDER.map(s => `<td style="text-align:center;">${Number(r.scores[s] || 0).toFixed(1)}</td>`).join('')}
-        <td style="text-align:center; font-weight:700;">${r.total.toFixed(2)}</td>
-        <td style="text-align:center;">${r.avg.toFixed(2)}</td>
+        <td style="text-align:center; font-weight:700; white-space:nowrap; font-size:8.5px;">#${r.rank}${r.isTied ? '<br><small style="font-weight:600;">Kembar</small>' : ''}</td>
+        <td style="font-size:8.6px;"><b>${esc(r.nama)}</b></td>
+        ${withLembaga ? `<td style="white-space:nowrap; font-size:8.2px;">${esc(r.lembagaLabel)}</td>` : ''}
+        ${RANK_TIE_ORDER.map(s => `<td style="text-align:center; font-size:8.4px; padding:3px 2px;">${Number(r.scores[s] || 0).toFixed(1)}</td>`).join('')}
+        <td style="text-align:center; font-weight:700; font-size:8.6px; padding:3px 2px;">${r.total.toFixed(2)}</td>
+        <td style="text-align:center; font-size:8.6px; padding:3px 2px;">${r.avg.toFixed(2)}</td>
       </tr>`).join('')}</tbody>
     </table>`;
 
@@ -665,7 +665,7 @@
   h3 { font-size: 11px; margin: 8px 0 4px; }
   table { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
   thead { display: table-header-group; }
-  th, td { border: 1px solid #222; padding: 4px 4px; text-align: left; }
+  th, td { border: 1px solid #222; padding: 3px 4px; text-align: left; vertical-align: middle; }
   th { background: #f1f5f9; text-align: center; font-size: 9px; text-transform: uppercase; }
   tr { page-break-inside: avoid; }
 </style></head>
@@ -673,7 +673,7 @@
   ${window.EbtaqPrint
     ? window.EbtaqPrint.renderHeader('peringkat', { judul: tabTitleMap[prState.tab] })
     : `<div class="ebq-kop"><h1 class="ebq-kop-title">${tabTitleMap[prState.tab]}</h1></div>`}
-  <div class="meta"><span>Status: <b>${prState.statusMode === 'L' ? 'Hanya Lulus (L)' : 'Semua Ber-nilai (Non-X)'}</b></span><span>Dicetak: ${esc(dateStr)}</span></div>
+  <div class="meta"><span>Status: <b>${prState.statusMode === 'L' ? 'Hanya Lulus (L)' : 'Semua Ber-nilai (Non-X)'}</b></span><span>Cakupan: <b>${esc(gelText)}</b></span></div>
   ${bodyHtml || '<p style="text-align:center;">Tidak ada data.</p>'}
   <script>window.onload = function(){ window.print(); };<\/script>
 </body></html>`;
@@ -728,8 +728,8 @@
       </tr></thead>
       <tbody>${top10.map(r => `<tr>
         <td style="text-align:center; font-weight:700;">#${r.rank}${r.isTied ? '<br><small>Kembar</small>' : ''}</td>
-        <td style="white-space:nowrap;"><b>${esc(r.nama)}</b></td>
-        <td>${esc(r.lembagaLabel)}</td>
+        <td style="font-size:8.6px;"><b>${esc(r.nama)}</b></td>
+        <td style="white-space:nowrap; font-size:8.2px;">${esc(r.lembagaLabel)}</td>
         ${RANK_TIE_ORDER.map(s => `<td style="text-align:center;">${Number(r.scores[s] || 0).toFixed(1)}</td>`).join('')}
         <td style="text-align:center; font-weight:700;">${r.total.toFixed(2)}</td>
         <td style="text-align:center;">${r.avg.toFixed(2)}</td>
