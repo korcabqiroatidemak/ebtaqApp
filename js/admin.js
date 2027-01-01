@@ -1083,12 +1083,12 @@
       sumJml += st.total; sumL += st.l; sumTL += st.tl; sumX += st.x;
       return `<tr>
         <td style="text-align:center;">${idx + 1}</td>
-        <td>${esc(l.korcam || '')}</td>
-        <td><b>${esc(l.namaTpq || '')}</b></td>
+        <td style="white-space:nowrap;">${esc(l.korcam || '')}</td>
+        <td style="white-space:nowrap;"><b>${esc(l.namaTpq || '')}</b></td>
         ${cols.kepala ? `<td>${esc(l.kepala || '')}</td>` : ''}
         ${cols.hp ? `<td style="white-space:nowrap;">${esc(l.hp || '')}</td>` : ''}
         ${cols.peserta ? `<td style="text-align:center; font-weight:700;">${st.total}</td><td style="text-align:center;">${st.l}</td><td style="text-align:center;">${st.tl}</td><td style="text-align:center;">${st.x}</td>` : ''}
-        ${cols.ekspedisi ? `<td></td><td></td><td></td><td class="ttd-cell">${idx % 2 === 0 ? (idx + 1) + '.' : ''}</td><td class="ttd-cell">${idx % 2 === 1 ? (idx + 1) + '.' : ''}</td>` : ''}
+        ${cols.ekspedisi ? `<td class="stack-cell"><div class="stack-top"></div><div class="stack-bot"></div></td><td></td><td class="ttd-cell">${idx % 2 === 0 ? (idx + 1) + '.' : ''}</td><td class="ttd-cell">${idx % 2 === 1 ? (idx + 1) + '.' : ''}</td>` : ''}
       </tr>`;
     }).join('');
     const tfootSpan = 3 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0);
@@ -1097,7 +1097,7 @@
       <td style="text-align:center;">${sumJml}</td>
       <td style="text-align:center;">${sumL}</td>
       <td style="text-align:center;">${sumTL}</td>
-      <td style="text-align:center;">${sumX}</td>${cols.ekspedisi ? '<td colspan="5"></td>' : ''}
+      <td style="text-align:center;">${sumX}</td>${cols.ekspedisi ? '<td colspan="4"></td>' : ''}
     </tr></tfoot>` : '';
 
     const html = `<!DOCTYPE html>
@@ -1115,9 +1115,12 @@
   .meta { display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px; }
   table { width: 100%; border-collapse: collapse; }
   thead { display: table-header-group; }
-  th, td { border: 1px solid #222; padding: ${cols.ekspedisi ? '7px 5px' : '5px 6px'}; text-align: left; vertical-align: middle; font-size: ${cols.ekspedisi ? '10px' : '11px'}; }
-  th { background: #f1f5f9; font-size: ${cols.ekspedisi ? '9.5px' : '10.5px'}; text-transform: uppercase; }
-  .ttd-cell { width: 68px; height: 28px; vertical-align: top; font-size: 9px; color: #444; }
+  th, td { border: 1px solid #222; padding: ${cols.ekspedisi ? '4px 5px' : '5px 6px'}; text-align: left; vertical-align: middle; font-size: ${cols.ekspedisi ? '9.5px' : '11px'}; }
+  th { background: #f1f5f9; font-size: ${cols.ekspedisi ? '9px' : '10.5px'}; text-transform: uppercase; text-align: center; vertical-align: middle; }
+  .stack-cell { padding: 0 !important; width: 145px; }
+  .stack-top { height: 18px; border-bottom: 1px dashed #999; }
+  .stack-bot { height: 17px; }
+  .ttd-cell { width: 72px; height: 35px; vertical-align: top; font-size: 8.5px; color: #444; }
   tr { page-break-inside: avoid; }
 </style>
 </head>
@@ -1133,13 +1136,13 @@
   <table>
     <thead>
       <tr>
-        <th style="width:36px; text-align:center;">No</th>
-        <th style="width:120px;">Korcam</th>
-        <th>Nama TPQ / Lembaga</th>
-        ${cols.kepala ? '<th style="width:155px;">Kepala Lembaga</th>' : ''}
-        ${cols.hp ? '<th style="width:105px;">HP / WA</th>' : ''}
-        ${cols.peserta ? '<th style="width:34px; text-align:center;">Jml</th><th style="width:30px; text-align:center;">L</th><th style="width:30px; text-align:center;">TL</th><th style="width:30px; text-align:center;">X</th>' : ''}
-        ${cols.ekspedisi ? '<th style="width:105px;">Nama Penerima</th><th style="width:88px;">HP / WA</th><th style="width:70px; text-align:center;">Tgl Ambil</th><th colspan="2" style="width:136px; text-align:center;">TTD</th>' : ''}
+        <th style="width:28px;">No</th>
+        <th style="width:1%; white-space:nowrap;">Korcam</th>
+        <th style="white-space:nowrap;">Nama TPQ / Lembaga</th>
+        ${cols.kepala ? '<th style="width:125px;">Kepala Lembaga</th>' : ''}
+        ${cols.hp ? '<th style="width:92px;">HP / WA</th>' : ''}
+        ${cols.peserta ? '<th style="width:30px;">Jml</th><th style="width:26px;">L</th><th style="width:26px;">TL</th><th style="width:26px;">X</th>' : ''}
+        ${cols.ekspedisi ? '<th style="width:145px;">Penerima / HP-WA</th><th style="width:66px;">Tgl Ambil</th><th colspan="2" style="width:144px;">TTD</th>' : ''}
       </tr>
     </thead>
     <tbody>${trHtml}</tbody>${tfootHtml}
@@ -1168,8 +1171,8 @@
     $('th-lemb-kepala')?.classList.toggle('hidden', !cols.kepala);
     $('th-lemb-hp')?.classList.toggle('hidden', !cols.hp);
     ['jml', 'l', 'tl', 'x'].forEach(k => $('th-lemb-' + k)?.classList.toggle('hidden', !cols.peserta));
-    ['penerima', 'penerima-hp', 'tgl-ambil', 'ttd'].forEach(k => $('th-lemb-' + k)?.classList.toggle('hidden', !cols.ekspedisi));
-    const colSpan = 4 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0) + (cols.peserta ? 4 : 0) + (cols.ekspedisi ? 5 : 0);
+    ['penerima', 'tgl-ambil', 'ttd'].forEach(k => $('th-lemb-' + k)?.classList.toggle('hidden', !cols.ekspedisi));
+    const colSpan = 4 + (cols.kepala ? 1 : 0) + (cols.hp ? 1 : 0) + (cols.peserta ? 4 : 0) + (cols.ekspedisi ? 4 : 0);
 
     const rows = getFilteredLembagaRows();
     if (countEl) countEl.textContent = rows.length + ' lembaga';
@@ -1187,7 +1190,7 @@
         ${cols.kepala ? `<td style="font-size:12px;">${esc(l.kepala)}</td>` : ''}
         ${cols.hp ? `<td style="font-size:12px; white-space:nowrap;">${esc(l.hp)}</td>` : ''}
         ${cols.peserta ? `<td style="text-align:center; font-weight:800;">${st.total}</td><td style="text-align:center; font-weight:700; color:#4ade80;">${st.l}</td><td style="text-align:center; font-weight:700; color:#f87171;">${st.tl}</td><td style="text-align:center; font-weight:700; color:var(--muted);">${st.x}</td>` : ''}
-        ${cols.ekspedisi ? `<td></td><td></td><td></td><td style="min-width:85px; font-size:10.5px; color:var(--muted); vertical-align:top;">${idx % 2 === 0 ? (idx + 1) + '.' : ''}</td><td style="min-width:85px; font-size:10.5px; color:var(--muted); vertical-align:top;">${idx % 2 === 1 ? (idx + 1) + '.' : ''}</td>` : ''}
+        ${cols.ekspedisi ? `<td style="padding:0;"><div style="height:18px; border-bottom:1px dashed var(--border);"></div><div style="height:18px;"></div></td><td></td><td style="min-width:80px; font-size:10.5px; color:var(--muted); vertical-align:top;">${idx % 2 === 0 ? (idx + 1) + '.' : ''}</td><td style="min-width:80px; font-size:10.5px; color:var(--muted); vertical-align:top;">${idx % 2 === 1 ? (idx + 1) + '.' : ''}</td>` : ''}
         <td style="text-align:center;"><button type="button" class="btn btn-dark btn-sm" style="width:auto;" data-edit-lemb="${esc(l.tpqId)}">Edit</button></td>
       </tr>`;
     }).join('');
