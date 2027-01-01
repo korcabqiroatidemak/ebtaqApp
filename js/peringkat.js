@@ -140,13 +140,15 @@
       return String(a.nama).localeCompare(String(b.nama), 'id', { sensitivity: 'base' });
     });
 
-    const ranked = sorted.map((item, idx) => {
+    const ranked = [];
+    for (let idx = 0; idx < sorted.length; idx++) {
+      const item = sorted[idx];
       let rank = idx + 1;
       if (idx > 0 && compareStudentRank(sorted[idx - 1], item) === 0) {
         rank = ranked[idx - 1].rank;
       }
-      return Object.assign({}, item, { rank, isTied: false, tieNote: '' });
-    });
+      ranked.push(Object.assign({}, item, { rank, isTied: false, tieNote: '' }));
+    }
 
     // Tandai juara kembar dan catatan pemecah seri
     const rankCounts = {};
