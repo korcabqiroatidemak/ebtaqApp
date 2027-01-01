@@ -1529,3 +1529,93 @@
     });
   }
 
+  (function initPwaInstallBanner() {
+    const DISMISS_KEY = 'ebtaq_pwa_install_dismissed_v1';
+    const banner = document.getElementById('pwa-install-banner');
+    const descEl = document.getElementById('pwa-install-desc');
+    const installBtn = document.getElementById('btn-pwa-install');
+    const dismissBtn = document.getElementById('btn-pwa-dismiss');
+    if (!banner || !installBtn || !dismissBtn) return;
+
+    const isStandalone = window.matchMedia('(display-mode: standalone)').matches
+      || window.navigator.standalone === true;
+    if (isStandalone) return;
+
+    const isDismissed = () => {
+      try { return localStorage.getItem(DISMISS_KEY) === '1'; } catch (_) { return false; }
+    };
+    const setDismissed = () => {
+      try { localStorage.setItem(DISMISS_KEY, '1'); } catch (_) {}
+    };
+    const syncPosition = () => {
+      const chrome = document.getElementById('app-chrome');
+      const isMobile = window.innerWidth < 768;
+      const hasBottomNav = isMobile && chrome && !chrome.classList.contains('hidden') && chrome.classList.contains('is-penguji');
+      banner.classList.toggle('above-nav', !!hasBottomNav);
+    };
+    const hideBanner = () => banner.classList.add('hidden');
+    const showBanner = () => {
+      if (isDismissed()) return;
+      syncPosition();
+      banner.classList.remove('hidden');
+    };
+
+    let deferredPrompt = null;
+
+    window.addEventListener('resize', () => {
+      if (!banner.classList.contains('hidden')) syncPosition();
+    });
+
+    const chrome = document.getElementById('app-chrome');
+    if (chrome && typeof MutationObserver !== 'undefined') {
+      new MutationObserver(() => {
+        if (!banner.classList.contains('hidden')) syncPosition();
+      }).observe(chrome, { attributes: true, attributeFilter: ['class'] });
+    }
+
+    dismissBtn.addEventListener('click', () => {
+      setDismissed();
+      hideBanner();
+    });
+
+    // Android / Chromium
+    window.addEventListener('beforeinstallprompt', (e) => {
+      e.preventDefault();
+      deferredPrompt = e;
+      if (descEl) descEl.textContent = 'Akses cepat, layar penuh, & stabil saat ujian.';
+      installBtn.classList.remove('hidden');
+      showBanner();
+    });
+
+    installBtn.addEventListener('click', async () => {
+      if (!deferredPrompt) return;
+      installBtn.disabled = true;
+      try {
+        deferredPrompt.prompt();
+        const choice = await deferredPrompt.userChoice;
+        if (choice && choice.outcome === 'accepted') {
+          hideBanner();
+        }
+      } catch (_) {}
+      deferredPrompt = null;
+      installBtn.disabled = false;
+    });
+
+    window.addEventListener('appinstalled', () => {
+      deferredPrompt = null;
+      setDismissed();
+      hideBanner();
+    });
+
+    // iOS Safari (tidak memicu beforeinstallprompt)
+    const ua = navigator.userAgent || '';
+    const isIos = /iphone|ipad|ipod/i.test(ua) && !window.MSStream;
+    const isSafari = /safari/i.test(ua) && !/crios|fxios|edgios|opios/i.test(ua);
+    if (isIos && isSafari && !isDismissed()) {
+      if (descEl) descEl.textContent = 'Ketuk Bagikan (↑) lalu pilih "Tambah ke Layar Utama".';
+      installBtn.classList.add('hidden');
+      setTimeout(showBanner, 1200);
+    }
+  })();
+
+
