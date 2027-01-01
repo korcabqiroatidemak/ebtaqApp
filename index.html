@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="32x32" href="icons/favicon-32.png">
   <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
   <link rel="apple-touch-icon" sizes="180x180" href="icons/apple-touch-icon.png">
-  <link rel="stylesheet" href="css/style.css?v=67">
+  <link rel="stylesheet" href="css/style.css?v=68">
 </head>
 <body>
 
@@ -940,6 +940,60 @@
             </select>
           </div>
         </div>
+        <div class="card" style="border-color:rgba(250,204,21,0.35);">
+          <div class="row-between" style="flex-wrap:wrap; gap:8px; margin-bottom:10px;">
+            <div>
+              <div style="font-size:13px; font-weight:800; color:var(--gold);">Pengaturan Cetak (Kop Laporan 3 Baris)</div>
+              <div style="font-size:12px; color:var(--muted); margin-top:2px;">Atur judul, subjudul, periode (kiri), &amp; tanggal cetak (kanan) untuk semua laporan.</div>
+            </div>
+            <div style="display:flex; gap:6px;">
+              <button type="button" id="btn-pc-reset" class="btn btn-dark btn-sm" style="width:auto;">Reset Default</button>
+              <button type="button" id="btn-pc-save" class="btn btn-gold btn-sm" style="width:auto;">Simpan</button>
+            </div>
+          </div>
+
+          <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px; margin-bottom:10px;">
+            <div class="field" style="margin:0;">
+              <label for="pc-periode">Periode / Keterangan (Baris 3 Kiri)</label>
+              <input id="pc-periode" class="input" type="text" placeholder="Contoh: Gelombang 1–7">
+            </div>
+            <div class="field" style="margin:0;">
+              <label for="pc-custom-date">Tanggal Cetak Manual (Kosong = Hari Ini)</label>
+              <input id="pc-custom-date" class="input" type="text" placeholder="Contoh: Demak, 01 Januari 2027">
+            </div>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:14px; font-size:12.5px; margin-bottom:12px;">
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="pc-show-sub" checked style="width:15px; height:15px; accent-color:var(--gold);"> Tampilkan Subjudul</label>
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="pc-show-periode" checked style="width:15px; height:15px; accent-color:var(--gold);"> Tampilkan Periode (Kiri)</label>
+            <label style="display:inline-flex; align-items:center; gap:6px; cursor:pointer;"><input type="checkbox" id="pc-show-tanggal" checked style="width:15px; height:15px; accent-color:var(--gold);"> Tampilkan Tanggal Cetak (Kanan)</label>
+          </div>
+
+          <div style="border-top:1px dashed var(--border); padding-top:10px; margin-bottom:10px;">
+            <div style="display:grid; grid-template-columns:repeat(auto-fit, minmax(180px, 1fr)); gap:8px;">
+              <div class="field" style="margin:0;">
+                <label for="pc-tpl-select">Pilih Jenis Laporan</label>
+                <select id="pc-tpl-select" class="select">
+                  <option value="lembaga">Data Lembaga</option>
+                  <option value="ekspedisi">Ekspedisi Ijazah</option>
+                  <option value="peringkat">Peringkat &amp; Ulasan</option>
+                  <option value="skl">SKL / Hasil Nilai</option>
+                </select>
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="pc-judul">Judul (Baris 1 Tengah)</label>
+                <input id="pc-judul" class="input" type="text">
+              </div>
+              <div class="field" style="margin:0;">
+                <label for="pc-sub">Subjudul (Baris 2 Tengah)</label>
+                <input id="pc-sub" class="input" type="text">
+              </div>
+            </div>
+          </div>
+
+          <div style="font-size:11px; font-weight:700; color:var(--muted); margin-bottom:4px; text-transform:uppercase;">Pratinjau Kop 3 Baris</div>
+          <div id="pc-preview"></div>
+        </div>
         <div class="card">
           <div style="font-size:13px; font-weight:800; margin-bottom:6px;">Status Sinkronisasi</div>
           <div id="admin-settings-summary" style="font-size:12.5px; color:var(--muted); line-height:1.5;">-</div>
@@ -1107,12 +1161,13 @@
 
 </div>
 
-  <script src="js/config.js?v=67"></script>
-  <script src="js/scanner.js?v=67"></script>
-  <script src="js/admin.js?v=67"></script>
-  <script src="js/peringkat.js?v=67"></script>
-  <script src="js/pesan.js?v=67"></script>
-  <script src="js/app.js?v=67"></script>
+  <script src="js/config.js?v=68"></script>
+  <script src="js/scanner.js?v=68"></script>
+  <script src="js/print-config.js?v=68"></script>
+  <script src="js/admin.js?v=68"></script>
+  <script src="js/peringkat.js?v=68"></script>
+  <script src="js/pesan.js?v=68"></script>
+  <script src="js/app.js?v=68"></script>
 
   <!-- MODAL ADMIN: EDIT DATA LEMBAGA -->
   <!-- MODAL KPI PER MAPEL (ADMIN MONITORING) -->

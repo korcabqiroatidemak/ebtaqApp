@@ -659,9 +659,7 @@
   @page { size: 215mm 330mm; margin: 12mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 10px; margin: 0; }
-  .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 6px; margin-bottom: 10px; }
-  .head h1 { font-size: 14px; margin: 0 0 2px; }
-  .head .sub { font-size: 10px; color: #333; }
+  ${window.EbtaqPrint ? window.EbtaqPrint.headerCss() : ''}
   .meta { display: flex; justify-content: space-between; font-size: 10px; margin-bottom: 8px; }
   .grp { page-break-inside: avoid; margin-bottom: 12px; }
   h3 { font-size: 11px; margin: 8px 0 4px; }
@@ -672,10 +670,9 @@
   tr { page-break-inside: avoid; }
 </style></head>
 <body>
-  <div class="head">
-    <h1>${tabTitleMap[prState.tab]}</h1>
-    <div class="sub">${esc(gelText)} • Urutan Seri: Total → FSH → TRL → GRB → TJW → SSP → DDH → SLT → WDL</div>
-  </div>
+  ${window.EbtaqPrint
+    ? window.EbtaqPrint.renderHeader('peringkat', { judul: tabTitleMap[prState.tab] })
+    : `<div class="ebq-kop"><h1 class="ebq-kop-title">${tabTitleMap[prState.tab]}</h1></div>`}
   <div class="meta"><span>Status: <b>${prState.statusMode === 'L' ? 'Hanya Lulus (L)' : 'Semua Ber-nilai (Non-X)'}</b></span><span>Dicetak: ${esc(dateStr)}</span></div>
   ${bodyHtml || '<p style="text-align:center;">Tidak ada data.</p>'}
   <script>window.onload = function(){ window.print(); };<\/script>
@@ -888,9 +885,7 @@
   @page { size: 215mm 330mm; margin: 11mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; font-size: 9.5px; margin: 0; -webkit-print-color-adjust: exact; print-color-adjust: exact; }
-  .cover-head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 7px; margin-bottom: 10px; }
-  .cover-head h1 { font-size: 15px; margin: 0 0 3px; letter-spacing: 0.3px; }
-  .cover-head .sub { font-size: 9.5px; color: #333; }
+  ${window.EbtaqPrint ? window.EbtaqPrint.headerCss() : ''}
   .kpi-grid { display: grid; grid-template-columns: repeat(7, 1fr); gap: 5px; margin-bottom: 12px; }
   .kpi { border: 1px solid #222; padding: 5px 4px; text-align: center; background: #f8fafc; }
   .kpi .lbl { font-size: 8px; text-transform: uppercase; color: #444; font-weight: 700; }
@@ -911,10 +906,9 @@
   .empty { text-align: center; color: #666; font-style: italic; margin: 8px 0; }
 </style></head>
 <body>
-  <div class="cover-head">
-    <h1>LAPORAN PERINGKAT &amp; ULASAN E-EBTAQ</h1>
-    <div class="sub">Cakupan: Seluruh Peserta &amp; Gelombang (${esc(scopeLabel)}) • Urutan Seri: Total → FSH → TRL → GRB → TJW → SSP → DDH → SLT → WDL • Dicetak: ${esc(dateStr)}</div>
-  </div>
+  ${window.EbtaqPrint
+    ? window.EbtaqPrint.renderHeader('peringkat')
+    : `<div class="ebq-kop"><h1 class="ebq-kop-title">LAPORAN PERINGKAT &amp; ULASAN E-EBTAQ</h1></div>`}
   <div class="kpi-grid">
     <div class="kpi"><div class="lbl">Korcam</div><div class="val">${korSet.size}</div></div>
     <div class="kpi"><div class="lbl">Lembaga</div><div class="val">${lembSet.size}</div></div>

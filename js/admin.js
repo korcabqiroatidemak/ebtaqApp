@@ -1109,9 +1109,7 @@
   @page { size: 215mm 330mm; margin: 12mm; }
   * { box-sizing: border-box; }
   body { font-family: Arial, Helvetica, sans-serif; color: #111; margin: 0; font-size: 11px; }
-  .head { text-align: center; border-bottom: 2px solid #111; padding-bottom: 8px; margin-bottom: 10px; }
-  .head h1 { font-size: 15px; margin: 0 0 3px; letter-spacing: 0.3px; }
-  .head .sub { font-size: 10.5px; color: #333; }
+  ${window.EbtaqPrint ? window.EbtaqPrint.headerCss() : ''}
   .meta { display: flex; justify-content: space-between; font-size: 10.5px; margin-bottom: 8px; }
   table { width: 100%; border-collapse: collapse; }
   thead { display: table-header-group; }
@@ -1125,13 +1123,12 @@
 </style>
 </head>
 <body>
-  <div class="head">
-    <h1>DATA LEMBAGA - TPQ - TKQ</h1>
-    <div class="sub">${esc(korcamLabel)}</div>
-  </div>
+  ${window.EbtaqPrint
+    ? window.EbtaqPrint.renderHeader(cols.ekspedisi ? 'ekspedisi' : 'lembaga', { sub: lembagaFilterState.korcams.size ? korcamLabel : undefined })
+    : `<div class="ebq-kop"><h1 class="ebq-kop-title">DATA LEMBAGA - TPQ - TKQ</h1><div class="ebq-kop-sub">${esc(korcamLabel)}</div></div>`}
   <div class="meta">
     <span>Total Lembaga: <b>${rows.length}</b></span>
-    <span>Dicetak: ${esc(dateStr)}</span>
+    <span>${esc(korcamLabel)}</span>
   </div>
   <table>
     <thead>
